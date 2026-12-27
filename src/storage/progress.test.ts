@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activeDays, streak } from '../lib/date';
-import { completeKegel, completePull, emptyProgress, fromLegacy, parseProgress, removeLastMaxTest, resumeIndex, savePullDraft, setPullStage } from './progress';
+import { bestSet, completeKegel, completePull, emptyProgress, fromLegacy, parseProgress, previousResult, recordSet, removeLastMaxTest, resumeIndex, savePullDraft, setPullStage } from './progress';
 
 describe('parseProgress', () => {
   it('returns defaults for junk', () => {
@@ -91,6 +91,34 @@ describe('unfinished pull-up session', () => {
   it('drops drafts that do not point at a set', () => {
     for (const draft of [{ date: day, stage: 0, index: 1 }, { date: day, stage: 0, index: 999 }, { date: day, stage: 9, index: 2 }, { date: 'x', stage: 0, index: 2 }, 5])
       expect(parseProgress({ pull: { draft } }).pull.draft).toBeNull();
+  });
+});
+
+describe('set results', () => {
+  const day = '2026-10-10';
+
+  it('adds sets, corrects the latest one and replaces a redone session', () => {
+    let p = recordSet(emptyProgress(), day, 'row', 1, 8);
+    p = recordSet(p, day, 'row', 2, 8);
+    p = recordSet(p, day, 'row', 2, 6);
+    expect(p.pull.results.row).toEqual([{ date: day, sets: [8, 6] }]);
+    p = recordSet(p, day, 'row', 1, 9);
+    expect(p.pull.results.row).toEqual([{ date: day, sets: [9] }]);
+  });
+
+  it('finds the previous day and the best set', () => {
+    let p = recordSet(emptyProgress(), '2026-10-08', 'row', 1, 7);
+    expect(previousResult(p, 'row', '2026-10-08')).toBeNull();
+    p = recordSet(p, day, 'row', 1, 5);
+    expect(previousResult(p, 'row', day)).toEqual({ date: '2026-10-08', sets: [7] });
+    expect(bestSet(p.pull.results.row!)).toBe(7);
+  });
+
+  it('survives reload and drops junk', () => {
+    const p = recordSet(emptyProgress(), day, 'hang', 1, 20);
+    expect(parseProgress(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    const junk = { row: [{ date: 'x', sets: [1] }, { date: day, sets: [] }, 5], nope: [{ date: day, sets: [1] }], hang: [{ date: day, sets: ['a', 3] }] };
+    expect(parseProgress({ pull: { results: junk } }).pull.results).toEqual({ hang: [{ date: day, sets: [0, 3] }] });
   });
 });
 

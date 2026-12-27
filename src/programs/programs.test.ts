@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BREATH_IN, BREATH_OUT, BREATHS, buildKegelPhases, KEGEL_LEVELS, diagramState, kegelMinutes, kegelParts, partPreview, phaseAt, phaseScale, totalSeconds } from './kegel';
-import { buildPullSteps, formatDose, formatRest, PLACEMENT, placementStage, STAGES } from './pullup';
+import { buildPullSteps, formatDose, formatRest, PLACEMENT, placementStage, setTarget, STAGES } from './pullup';
 
 describe('kegel', () => {
   const level = KEGEL_LEVELS[0];
@@ -110,6 +110,12 @@ describe('pull-up', () => {
 
   it('every stage but the last has goals to check', () => {
     expect(STAGES.map((s) => Boolean(s.goals?.length))).toEqual([true, true, true, false]);
+  });
+
+  it('set target: seconds, reps or the low end of a range', () => {
+    expect(setTarget({ key: 'hang', sets: 1, hold: 45, rest: 0 })).toBe(45);
+    expect(setTarget({ key: 'row', sets: 1, reps: 8, rest: 0 })).toBe(8);
+    expect(setTarget({ key: 'pull', sets: 1, reps: '1–2', rest: 0 })).toBe(1);
   });
 
   it('formats doses and rests', () => {

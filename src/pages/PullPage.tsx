@@ -1,4 +1,5 @@
 import { Fragment, useRef, useState } from 'react';
+import { LastSetStepper } from '../components/LastSetStepper';
 import { ExerciseDemo } from '../components/ExerciseDemo';
 import { MuscleChips } from '../components/MuscleChips';
 import { MuscleMap } from '../components/MuscleMap';
@@ -9,11 +10,11 @@ import { Roadmap } from '../components/Roadmap';
 import { SwitchNotice } from '../components/SwitchNotice';
 import { PULL_GUIDE } from '../content/guides';
 import { vi } from '../i18n/vi';
-import { dayKey } from '../lib/date';
+import { dayKey, shortDate } from '../lib/date';
 import { useToday } from '../lib/useToday';
-import { EXERCISES, EXTRA_REST_SECONDS, formatDose, formatRest, PULL_SESSIONS_TO_STAGE_UP, readyForNextStage, setsLeft, STAGES, stageMinutes, type StageExercise, WARMUP } from '../programs/pullup';
+import { EXERCISES, EXTRA_REST_SECONDS, formatDose, formatRest, PULL_SESSIONS_TO_STAGE_UP, readyForNextStage, setsLeft, setTarget, STAGES, stageMinutes, type StageExercise, WARMUP } from '../programs/pullup';
 import { usePullSession } from '../session/usePullSession';
-import { completePull, getProgress, resumeIndex, savePullDraft, setProgress, setPullStage, update, useProgress } from '../storage/progress';
+import { completePull, getProgress, previousResult, recordSet, resumeIndex, savePullDraft, setProgress, setPullStage, update, useProgress } from '../storage/progress';
 
 const doseText = (e: StageExercise) => (e.hold ? `${e.hold} ${vi.pull.seconds}` : `${e.reps} ${vi.pull.reps}`);
 
@@ -33,11 +34,16 @@ export function PullPage() {
   const [preview, setPreview] = useState<number | null>(null);
   const runnerRef = useRef<HTMLElement>(null);
 
-  const s = usePullSession(stage, () => {
-    const { next } = completePull(getProgress(), dayKey(new Date()));
-    setProgress(next);
-    setResult('done');
-  }, (index) => update((p) => savePullDraft(p, dayKey(new Date()), index)));
+  const saveSet = (e: StageExercise, set: number, value: number) => update((p) => recordSet(p, dayKey(new Date()), e.key, set, value));
+  const s = usePullSession(stage, {
+    onComplete: () => {
+      const { next } = completePull(getProgress(), dayKey(new Date()));
+      setProgress(next);
+      setResult('done');
+    },
+    onStep: (index) => update((p) => savePullDraft(p, dayKey(new Date()), index)),
+    onSet: saveSet,
+  });
 
   const extraToday = (pull.log[today] ?? 0) > 1;
   const begin = (from: number | null) => {
@@ -63,6 +69,12 @@ export function PullPage() {
   const last = pull.stage === STAGES.length - 1;
   const current = s.step?.exerciseIndex ?? -1;
   const step = s.step;
+  // While resting after a set of reps, the count can be corrected.
+  const before = step?.kind === 'rest' ? s.steps[s.index - 1] : undefined;
+  const lastSet = before?.kind === 'work' && !before.exercise.hold ? before : null;
+  const lastValue = lastSet ? (pull.results[lastSet.exercise.key]?.at(-1)?.sets[lastSet.set - 1] ?? setTarget(lastSet.exercise)) : 0;
+  const previous = step?.kind === 'work' ? previousResult(progress, step.exercise.key, today) : null;
+  const counting = s.mode === 'lowering' || s.mode === 'climbing';
 
   let eyebrow = vi.pull.warmup;
   let title = vi.pull.ready;
@@ -92,8 +104,17 @@ export function PullPage() {
       big = String(e.reps);
       unit = e.tempo ? vi.pull.repsTempo(e.tempo) : vi.pull.reps;
     }
-    if (s.mode === 'preparing') eyebrow = vi.pull.prepLabel;
-    cue = s.mode === 'holding' ? vi.pull.holdCue : easierAt === s.index ? <><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</> : EXERCISES[e.key].cue;
+    if (s.mode === 'preparing') {
+      eyebrow = vi.pull.prepLabel;
+      big = String(Math.ceil(s.remaining));
+      unit = vi.pull.seconds;
+    }
+    if (counting) {
+      eyebrow = s.mode === 'lowering' ? vi.pull.lowering : vi.pull.climbing;
+      big = String(Math.ceil(s.remaining));
+      unit = vi.pull.repOf(s.rep, setTarget(e));
+    }
+    cue = s.mode === 'lowering' ? vi.pull.lowerCue : s.mode === 'climbing' ? vi.pull.climbCue : s.mode === 'holding' ? vi.pull.holdCue : easierAt === s.index ? <><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</> : EXERCISES[e.key].cue;
   } else if (result === 'done') {
     cue = (
       <>
@@ -166,6 +187,7 @@ export function PullPage() {
                     <MuscleChips targets={EXERCISE_MUSCLES[e.key]} />
                   </div>
                   <p className="muted small expcue">{EXERCISES[e.key].cue}</p>
+                  {pull.results[e.key] && <p className="small expcue"><strong>{vi.pull.latest(shortDate(pull.results[e.key]!.at(-1)!.date))}:</strong> {vi.pull.setList(pull.results[e.key]!.at(-1)!.sets)} {e.hold ? vi.pull.seconds : vi.pull.reps}</p>}
                   <p className="small expcue"><strong>{vi.pull.mistake}:</strong> {EXERCISES[e.key].mistake}</p>
                   <p className="small expcue"><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</p>
                 </div>
@@ -209,6 +231,8 @@ export function PullPage() {
           <div className="runner-count">
             <div className="big">{big}</div>
             <div className="muted small">{unit}</div>
+            {s.mode === 'ready' && previous && <div className="small last-time">{vi.pull.lastTime(previous.sets)}</div>}
+            {lastSet && <LastSetStepper value={lastValue} onChange={(v) => saveSet(lastSet.exercise, lastSet.set, v)} />}
             {s.mode === 'ready' && (
               <button type="button" className="link-btn small easier-btn" aria-pressed={easierAt === s.index} onClick={() => setEasierAt(easierAt === s.index ? null : s.index)}>
                 {easierAt === s.index ? vi.pull.showCue : vi.pull.tooHard}
@@ -228,11 +252,14 @@ export function PullPage() {
           {s.warmup && <button className="btn ghost" onClick={s.nextWarmup}>{vi.pull.nextWarmup}</button>}
           {s.warmup && <button className="btn ghost" onClick={s.skipWarmup}>{vi.pull.skipWarmup}</button>}
           {s.mode === 'ready' && step?.kind === 'work' && (
-            <button className="btn btn-lg" onClick={s.primary}>
-              {step.exercise.hold ? vi.pull.startHold : vi.pull.setDone}
-            </button>
+            <>
+              {step.exercise.tempo && <button className="btn" onClick={s.countReps}>{vi.pull.countForMe}</button>}
+              <button className={step.exercise.tempo ? 'btn ghost' : 'btn btn-lg'} onClick={s.primary}>
+                {step.exercise.hold ? vi.pull.startHold : vi.pull.setDone}
+              </button>
+            </>
           )}
-          {s.mode === 'holding' && <button className="btn ghost" onClick={s.endHold}>{vi.pull.endHold}</button>}
+          {(s.mode === 'holding' || counting) && <button className="btn ghost" onClick={s.endEarly}>{counting ? vi.pull.endCount : vi.pull.endHold}</button>}
           {s.mode === 'resting' && <button className="btn ghost" onClick={s.extendRest} aria-label={vi.pull.moreRestLabel(EXTRA_REST_SECONDS)}>{vi.pull.moreRest(EXTRA_REST_SECONDS)}</button>}
           {s.mode === 'resting' && <button className="btn ghost" onClick={s.skipRest}>{vi.pull.skipRest}</button>}
           {active && (
