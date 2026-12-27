@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { DayLog } from '../lib/date';
 import { KEGEL_LEVELS, KEGEL_DAYS_TO_LEVEL_UP } from '../programs/kegel';
-import { PULL_SESSIONS_TO_STAGE_UP, resumePoint, STAGES } from '../programs/pullup';
+import { readyForNextStage, resumePoint, STAGES } from '../programs/pullup';
 
 // All user data lives in one localStorage object. No accounts, nothing leaves
 // the device unless the user exports it from Settings.
@@ -28,7 +28,8 @@ export interface Progress {
   version: 1;
   /** `sessionsAtLevel` counts training days; the name is kept for stored data. */
   kegel: { level: number; sessionsAtLevel: number; log: DayLog };
-  pull: { stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null };
+  /** `placed`: the starting-stage check was answered or skipped. */
+  pull: { placed: boolean; stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null };
   prefs: { sound: boolean; installHintDismissed: boolean; theme: Theme };
 }
 
@@ -36,7 +37,7 @@ export function emptyProgress(): Progress {
   return {
     version: 1,
     kegel: { level: 0, sessionsAtLevel: 0, log: {} },
-    pull: { stage: 0, sessionsAtStage: 0, log: {}, maxTests: [], draft: null },
+    pull: { placed: false, stage: 0, sessionsAtStage: 0, log: {}, maxTests: [], draft: null },
     prefs: { sound: true, installHintDismissed: false, theme: 'auto' },
   };
 }
@@ -76,6 +77,7 @@ export function parseProgress(raw: unknown): Progress {
     p.kegel.log = dayLog(raw.kegel.log);
   }
   if (isObj(raw.pull)) {
+    p.pull.placed = raw.pull.placed === true;
     p.pull.stage = int(raw.pull.stage, 0, STAGES.length - 1, 0);
     p.pull.sessionsAtStage = int(raw.pull.sessionsAtStage, 0, 1000, 0);
     p.pull.log = dayLog(raw.pull.log);
@@ -127,18 +129,16 @@ export function completeKegel(p: Progress, day: string): { next: Progress; level
   return { next: { ...p, kegel: { level, sessionsAtLevel, log } }, leveledUp };
 }
 
-export function completePull(p: Progress, day: string): { next: Progress; leveledUp: boolean } {
+export function completePull(p: Progress, day: string): { next: Progress; ready: boolean } {
   const u = p.pull;
-  let stage = u.stage;
-  let sessionsAtStage = u.sessionsAtStage + (u.log[day] ? 0 : 1);
-  let leveledUp = false;
-  if (sessionsAtStage >= PULL_SESSIONS_TO_STAGE_UP && stage < STAGES.length - 1) {
-    stage++;
-    sessionsAtStage = 0;
-    leveledUp = true;
-  }
+  const sessionsAtStage = u.sessionsAtStage + (u.log[day] ? 0 : 1);
   const log = { ...u.log, [day]: (u.log[day] ?? 0) + 1 };
-  return { next: { ...p, pull: { ...u, stage, sessionsAtStage, log, draft: null } }, leveledUp };
+  return { next: { ...p, pull: { ...u, sessionsAtStage, log, draft: null } }, ready: readyForNextStage(u.stage, sessionsAtStage) };
+}
+
+/** Starts a pull-up stage from its first session. */
+export function setPullStage(p: Progress, stage: number): Progress {
+  return { ...p, pull: { ...p.pull, stage, sessionsAtStage: 0, draft: null, placed: true } };
 }
 
 /** Remembers how far today's pull-up session got (step `index` was just reached). */

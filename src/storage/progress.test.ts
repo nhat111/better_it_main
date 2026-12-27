@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activeDays, streak } from '../lib/date';
-import { completeKegel, completePull, emptyProgress, fromLegacy, parseProgress, removeLastMaxTest, resumeIndex, savePullDraft } from './progress';
+import { completeKegel, completePull, emptyProgress, fromLegacy, parseProgress, removeLastMaxTest, resumeIndex, savePullDraft, setPullStage } from './progress';
 
 describe('parseProgress', () => {
   it('returns defaults for junk', () => {
@@ -52,10 +52,19 @@ describe('completing sessions', () => {
     expect(next.kegel.level).toBe(7);
   });
 
-  it('moves to the next pull-up stage after 6 sessions', () => {
+  it('asks for a goal check after 6 pull-up sessions, and only moves on when told to', () => {
     let p = emptyProgress();
-    for (let i = 0; i < 6; i++) p = completePull(p, `2026-10-0${i + 1}`).next;
-    expect(p.pull.stage).toBe(1);
+    const ready: boolean[] = [];
+    for (let i = 0; i < 7; i++) {
+      const r = completePull(p, `2026-10-0${i + 1}`);
+      p = r.next;
+      ready.push(r.ready);
+    }
+    expect(ready).toEqual([false, false, false, false, false, true, true]);
+    expect(p.pull.stage).toBe(0);
+    expect(setPullStage(p, 1).pull).toMatchObject({ stage: 1, sessionsAtStage: 0, placed: true, log: p.pull.log });
+    p.pull.stage = 3;
+    expect(completePull(p, '2026-10-09').ready).toBe(false);
   });
 });
 

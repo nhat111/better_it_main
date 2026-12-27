@@ -46,7 +46,7 @@ export function Roadmap({ items, current, viewing, onView, done, need, unit, dis
               <span className="rm-title">{it.title}</span>
               {it.sub && <span className="rm-sub">{it.sub}</span>}
               {state === 'now' && (
-                <span className="rm-progress" aria-label={vi.roadmap.sessions(done, need, unit)}>
+                <span className="rm-progress" aria-label={vi.roadmap.sessions(Math.min(done, need), need, unit)}>
                   <i style={{ width: `${Math.min(1, done / need) * 100}%` }} />
                 </span>
               )}

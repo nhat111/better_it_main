@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { beep, sessionActive, TONE, vibrate } from '../lib/device';
-import { buildPullSteps, EXTRA_REST_SECONDS, HOLD_PREP_SECONDS, type Stage } from '../programs/pullup';
+import { buildPullSteps, EXTRA_REST_SECONDS, HOLD_PREP_SECONDS, type Stage, WARMUP } from '../programs/pullup';
 
 /**
  * idle     – not started
+ * warmup   – timed warm-up moves, one after the other
  * ready    – a set is up; waiting for the user (start a hold / finish reps)
  * preparing – short countdown to get into position before a hold
  * holding  – timed hold counting down
  * resting  – rest countdown between sets
  */
-export type PullMode = 'idle' | 'ready' | 'preparing' | 'holding' | 'resting';
+export type PullMode = 'idle' | 'warmup' | 'ready' | 'preparing' | 'holding' | 'resting';
 
 /** `onStep` is called with each step index reached, so progress can be saved. */
 export function usePullSession(stage: Stage, onComplete: () => void, onStep: (index: number) => void) {
   const steps = useMemo(() => buildPullSteps(stage), [stage]);
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<PullMode>('idle');
+  const [warmIndex, setWarmIndex] = useState(0);
   const [remaining, setRemaining] = useState(0);
   const timerRef = useRef(0);
   const endRef = useRef(0);
@@ -82,10 +84,42 @@ export function usePullSession(stage: Stage, onComplete: () => void, onStep: (in
     goToRef.current = goTo;
   }, [goTo]);
 
-  const begin = useCallback((from = 0) => {
+  const warmToRef = useRef<(i: number) => void>(() => undefined);
+  const warmTo = useCallback(
+    (i: number) => {
+      if (i >= WARMUP.length) {
+        clear();
+        goTo(0);
+        return;
+      }
+      setMode('warmup');
+      setWarmIndex(i);
+      countdown(WARMUP[i].seconds, () => {
+        beep(TONE.squeeze);
+        vibrate(60);
+        warmToRef.current(i + 1);
+      });
+    },
+    [countdown, goTo],
+  );
+  useEffect(() => {
+    warmToRef.current = warmTo;
+  }, [warmTo]);
+
+  /** Starts with the warm-up, or continues at step `from` without it. */
+  const begin = useCallback((from: number | null = null) => {
     sessionActive(true);
-    goTo(from);
-  }, [goTo]);
+    if (from === null) warmTo(0);
+    else goTo(from);
+  }, [goTo, warmTo]);
+
+  const nextWarmup = useCallback(() => {
+    if (mode === 'warmup') warmTo(warmIndex + 1);
+  }, [mode, warmIndex, warmTo]);
+
+  const skipWarmup = useCallback(() => {
+    if (mode === 'warmup') warmTo(WARMUP.length);
+  }, [mode, warmTo]);
 
   /** Main button while a set is up. */
   const primary = useCallback(() => {
@@ -147,12 +181,16 @@ export function usePullSession(stage: Stage, onComplete: () => void, onStep: (in
 
   return {
     steps,
-    step: mode === 'idle' ? null : steps[index],
+    step: mode === 'idle' || mode === 'warmup' ? null : steps[index],
+    index,
+    warmup: mode === 'warmup' ? { ...WARMUP[warmIndex], index: warmIndex } : null,
     mode,
     remaining,
-    progress: mode === 'idle' ? 0 : workDone / workTotal,
+    progress: mode === 'idle' || mode === 'warmup' ? 0 : workDone / workTotal,
     begin,
     primary,
+    nextWarmup,
+    skipWarmup,
     skipRest,
     endHold,
     extendRest,
