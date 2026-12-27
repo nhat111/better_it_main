@@ -24,14 +24,24 @@ describe('parseProgress', () => {
 });
 
 describe('completing sessions', () => {
-  it('levels kegel up after 3 sessions and resets the counter', () => {
+  it('levels kegel up after 6 training days and resets the counter', () => {
     let p = emptyProgress();
-    let up = false;
-    for (let i = 0; i < 3; i++) ({ next: p, leveledUp: up } = completeKegel(p, '2026-10-10'));
-    expect(up).toBe(true);
+    const ups: boolean[] = [];
+    for (let i = 1; i <= 6; i++) {
+      const r = completeKegel(p, `2026-10-0${i}`);
+      p = r.next;
+      ups.push(r.leveledUp);
+    }
+    expect(ups).toEqual([false, false, false, false, false, true]);
     expect(p.kegel.level).toBe(1);
     expect(p.kegel.sessionsAtLevel).toBe(0);
-    expect(p.kegel.log['2026-10-10']).toBe(3);
+  });
+
+  it('logs extra sessions on the same day without counting them', () => {
+    let p = emptyProgress();
+    for (let i = 0; i < 10; i++) p = completePull(completeKegel(p, '2026-10-10').next, '2026-10-10').next;
+    expect(p.kegel).toEqual({ level: 0, sessionsAtLevel: 1, log: { '2026-10-10': 10 } });
+    expect(p.pull).toMatchObject({ stage: 0, sessionsAtStage: 1, log: { '2026-10-10': 10 } });
   });
 
   it('stays on the last level', () => {

@@ -19,7 +19,8 @@ const doseText = (e: StageExercise) => (e.hold ? `${e.hold} ${vi.pull.seconds}` 
 export function PullPage() {
   const progress = useProgress();
   const { pull } = progress;
-  const resumeAt = resumeIndex(progress, dayKey(useToday()));
+  const today = dayKey(useToday());
+  const resumeAt = resumeIndex(progress, today);
   const [viewing, setViewing] = useState<number | null>(null);
   const viewIdx = viewing ?? pull.stage;
   const previewing = viewIdx !== pull.stage;
@@ -37,6 +38,7 @@ export function PullPage() {
     setUnlocked(leveledUp ? next.pull.stage + 1 : null);
   }, (index) => update((p) => savePullDraft(p, dayKey(new Date()), index)));
 
+  const extraToday = (pull.log[today] ?? 0) > 1;
   const begin = (from: number) => {
     setResult(null);
     setUnlocked(null);
@@ -86,6 +88,7 @@ export function PullPage() {
     cue = (
       <>
         <strong className="good">{vi.pull.done}</strong> {vi.pull.doneCue}
+        {extraToday && ` ${vi.pull.notCounted}`}
         {unlocked && ` ${vi.pull.unlocked(unlocked)}`}
       </>
     );
@@ -106,6 +109,7 @@ export function PullPage() {
           onView={view}
           done={pull.sessionsAtStage}
           need={PULL_SESSIONS_TO_STAGE_UP}
+          unit={vi.roadmap.units.session}
           disabled={active}
         />
         <div className="row-between">
@@ -116,7 +120,7 @@ export function PullPage() {
             </h1>
           </div>
           <span className={`chip ${previewing ? 'muted-chip' : 'warm'}`}>
-            {previewing ? vi.roadmap.preview : `${vi.roadmap.current} · ${last ? vi.roadmap.sessionsMax(pull.sessionsAtStage) : vi.roadmap.sessions(pull.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP)}`}
+            {previewing ? vi.roadmap.preview : `${vi.roadmap.current} · ${last ? vi.roadmap.sessionsMax(pull.sessionsAtStage, vi.roadmap.units.session) : vi.roadmap.sessions(pull.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP, vi.roadmap.units.session)}`}
           </span>
         </div>
         <ol className="exlist">
@@ -156,7 +160,7 @@ export function PullPage() {
           ))}
         </ol>
         {previewing ? (
-          <SwitchNotice what={vi.roadmap.stageName(viewIdx + 1)} done={pull.sessionsAtStage} onSwitch={switchStage} onBack={() => view(pull.stage)} />
+          <SwitchNotice what={vi.roadmap.stageName(viewIdx + 1)} done={pull.sessionsAtStage} unit={vi.roadmap.units.session} onSwitch={switchStage} onBack={() => view(pull.stage)} />
         ) : (
           <p className="muted small">{last ? vi.pull.noteMax : vi.pull.note(pull.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP, pull.stage + 2)}</p>
         )}

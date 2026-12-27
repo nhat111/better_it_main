@@ -28,8 +28,8 @@ export const KEGEL_LEVELS: readonly KegelLevel[] = [
   { name: 'Thành thạo', hold: 15, rest: 10, reps: 10, elevator: 5, elevatorStep: 4, quick: 25, posture: 'standing' },
 ];
 
-/** Completed sessions at a level before the next one unlocks. */
-export const KEGEL_SESSIONS_TO_LEVEL_UP = 3;
+/** Training days at a level before the next one unlocks (7 level-ups take 6 weeks at the least). */
+export const KEGEL_DAYS_TO_LEVEL_UP = 6;
 
 export const PREP_SECONDS = 3;
 export const BREAK_SECONDS = 8;

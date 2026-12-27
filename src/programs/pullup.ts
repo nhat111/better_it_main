@@ -129,7 +129,7 @@ export const STAGES: readonly Stage[] = [
   },
 ];
 
-/** Completed sessions at a stage before the next unlocks (2 weeks × 3). */
+/** Completed sessions at a stage before the next unlocks (2 weeks × 3), at most one counted per day. */
 export const PULL_SESSIONS_TO_STAGE_UP = 6;
 
 export type PullStep =

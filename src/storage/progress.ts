@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { DayLog } from '../lib/date';
-import { KEGEL_LEVELS, KEGEL_SESSIONS_TO_LEVEL_UP } from '../programs/kegel';
+import { KEGEL_LEVELS, KEGEL_DAYS_TO_LEVEL_UP } from '../programs/kegel';
 import { PULL_SESSIONS_TO_STAGE_UP, resumePoint, STAGES } from '../programs/pullup';
 
 // All user data lives in one localStorage object. No accounts, nothing leaves
@@ -26,6 +26,7 @@ export interface PullDraft {
 
 export interface Progress {
   version: 1;
+  /** `sessionsAtLevel` counts training days; the name is kept for stored data. */
   kegel: { level: number; sessionsAtLevel: number; log: DayLog };
   pull: { stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null };
   prefs: { sound: boolean; installHintDismissed: boolean; theme: Theme };
@@ -109,13 +110,15 @@ export function fromLegacy(raw: unknown): Progress | null {
 }
 
 // ---------- pure updates ----------
+// Every session is logged, but only the first one of a day moves the program
+// forward: muscles need days, not more sessions, to be ready for the next step.
 
 export function completeKegel(p: Progress, day: string): { next: Progress; leveledUp: boolean } {
   const k = p.kegel;
   let level = k.level;
-  let sessionsAtLevel = k.sessionsAtLevel + 1;
+  let sessionsAtLevel = k.sessionsAtLevel + (k.log[day] ? 0 : 1);
   let leveledUp = false;
-  if (sessionsAtLevel >= KEGEL_SESSIONS_TO_LEVEL_UP && level < KEGEL_LEVELS.length - 1) {
+  if (sessionsAtLevel >= KEGEL_DAYS_TO_LEVEL_UP && level < KEGEL_LEVELS.length - 1) {
     level++;
     sessionsAtLevel = 0;
     leveledUp = true;
@@ -127,7 +130,7 @@ export function completeKegel(p: Progress, day: string): { next: Progress; level
 export function completePull(p: Progress, day: string): { next: Progress; leveledUp: boolean } {
   const u = p.pull;
   let stage = u.stage;
-  let sessionsAtStage = u.sessionsAtStage + 1;
+  let sessionsAtStage = u.sessionsAtStage + (u.log[day] ? 0 : 1);
   let leveledUp = false;
   if (sessionsAtStage >= PULL_SESSIONS_TO_STAGE_UP && stage < STAGES.length - 1) {
     stage++;

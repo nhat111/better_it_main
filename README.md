@@ -5,10 +5,10 @@ Miễn phí, không cần tài khoản, dữ liệu lưu trên máy, dùng đư�
 
 ## Tính năng
 - **Kegel**: vòng tròn hướng dẫn từng pha Siết / Thả (giữ lâu → thang máy từ cấp 3 → nhịp nhanh → thả giãn), 8 cấp,
-  tự lên cấp sau 3 buổi, tự tạm dừng khi khóa máy hoặc rời app.
+  tự lên cấp sau 6 ngày tập, tự tạm dừng khi khóa máy hoặc rời app.
 - **Xà đơn (beginner)**: 4 giai đoạn × 2 tuần (treo xà → kéo bả vai → hạ chậm → có hỗ trợ → pull-up đầu tiên),
   đếm hiệp, 5 giây chuẩn bị trước khi giữ, đếm ngược khi giữ và khi nghỉ (có thể nghỉ thêm), tập tiếp buổi dở trong ngày,
-  tự mở giai đoạn sau 6 buổi.
+  tự mở giai đoạn sau 6 buổi (tính tối đa 1 buổi mỗi ngày).
 - **Tiến độ**: lịch 28 ngày, chuỗi ngày, ghi số pull-up tối đa mỗi 2 tuần.
 - **Cài đặt**: bật/tắt âm báo, sao lưu / khôi phục dữ liệu ra file JSON, kiểm tra bản cập nhật.
 - PWA: cài lên màn hình chính (iPhone: Chia sẻ → Thêm vào MH chính), giữ màn hình sáng khi tập.

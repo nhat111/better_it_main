@@ -13,9 +13,11 @@ interface Props {
   /** Index whose details are shown below (may differ from current). */
   viewing: number;
   onView: (i: number) => void;
-  /** Sessions done / needed at the current step. */
+  /** Days or sessions done / needed at the current step. */
   done: number;
   need: number;
+  /** What `done` counts, e.g. days or sessions. */
+  unit: string;
   disabled?: boolean;
   label: string;
 }
@@ -25,7 +27,7 @@ interface Props {
  * progress bar. Tapping a step only previews it; switching is a separate,
  * explicit action so a stray tap never resets progress.
  */
-export function Roadmap({ items, current, viewing, onView, done, need, disabled, label }: Props) {
+export function Roadmap({ items, current, viewing, onView, done, need, unit, disabled, label }: Props) {
   return (
     <ol className={`roadmap roadmap-${items.length > 4 ? 'dense' : 'wide'}`} aria-label={label}>
       {items.map((it, i) => {
@@ -44,7 +46,7 @@ export function Roadmap({ items, current, viewing, onView, done, need, disabled,
               <span className="rm-title">{it.title}</span>
               {it.sub && <span className="rm-sub">{it.sub}</span>}
               {state === 'now' && (
-                <span className="rm-progress" aria-label={vi.roadmap.sessions(done, need)}>
+                <span className="rm-progress" aria-label={vi.roadmap.sessions(done, need, unit)}>
                   <i style={{ width: `${Math.min(1, done / need) * 100}%` }} />
                 </span>
               )}
