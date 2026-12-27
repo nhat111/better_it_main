@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { beep, sessionActive, TONE, vibrate } from '../lib/device';
-import { buildPullSteps, EXTRA_REST_SECONDS, HOLD_PREP_SECONDS, type Stage, WARMUP } from '../programs/pullup';
+import { buildPullSteps, CLIMB_SECONDS, EXTRA_REST_SECONDS, HOLD_PREP_SECONDS, setTarget, type Stage, type StageExercise, WARMUP } from '../programs/pullup';
 
 /**
  * idle     – not started
@@ -8,29 +8,37 @@ import { buildPullSteps, EXTRA_REST_SECONDS, HOLD_PREP_SECONDS, type Stage, WARM
  * ready    – a set is up; waiting for the user (start a hold / finish reps)
  * preparing – short countdown to get into position before a hold
  * holding  – timed hold counting down
+ * lowering – counted negative: lowering for `tempo` seconds
+ * climbing – counted negative: stepping back up for the next rep
  * resting  – rest countdown between sets
  */
-export type PullMode = 'idle' | 'warmup' | 'ready' | 'preparing' | 'holding' | 'resting';
+export type PullMode = 'idle' | 'warmup' | 'ready' | 'preparing' | 'holding' | 'lowering' | 'climbing' | 'resting';
 
-/** `onStep` is called with each step index reached, so progress can be saved. */
-export function usePullSession(stage: Stage, onComplete: () => void, onStep: (index: number) => void) {
+interface Handlers {
+  onComplete: () => void;
+  /** Each step index reached, so the session can be resumed. */
+  onStep: (index: number) => void;
+  /** A set ended with this many reps or seconds. */
+  onSet: (exercise: StageExercise, set: number, value: number) => void;
+}
+
+export function usePullSession(stage: Stage, handlers: Handlers) {
   const steps = useMemo(() => buildPullSteps(stage), [stage]);
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<PullMode>('idle');
   const [warmIndex, setWarmIndex] = useState(0);
+  const [rep, setRep] = useState(1);
   const [remaining, setRemaining] = useState(0);
   const timerRef = useRef(0);
   const endRef = useRef(0);
-  const completeRef = useRef(onComplete);
-  const stepRef = useRef(onStep);
+  const handlersRef = useRef(handlers);
   useEffect(() => {
-    completeRef.current = onComplete;
-    stepRef.current = onStep;
-  }, [onComplete, onStep]);
+    handlersRef.current = handlers;
+  }, [handlers]);
 
   const clear = () => window.clearInterval(timerRef.current);
 
-  const countdown = useCallback((seconds: number, done: () => void) => {
+  const countdown = useCallback((seconds: number, done: () => void, tickEverySecond = false) => {
     clear();
     endRef.current = performance.now() + seconds * 1000;
     let lastWhole = Math.ceil(seconds);
@@ -40,7 +48,7 @@ export function usePullSession(stage: Stage, onComplete: () => void, onStep: (in
       const whole = Math.ceil(left);
       if (whole !== lastWhole) {
         lastWhole = whole;
-        if (whole > 0 && whole <= 3) beep(TONE.tick, 0.06);
+        if (whole > 0 && (tickEverySecond || whole <= 3)) beep(TONE.tick, 0.06);
       }
       setRemaining(left);
       if (left <= 0) {
@@ -60,11 +68,11 @@ export function usePullSession(stage: Stage, onComplete: () => void, onStep: (in
         setIndex(0);
         beep(TONE.done, 0.3);
         vibrate([80, 60, 80]);
-        completeRef.current();
+        handlersRef.current.onComplete();
         return;
       }
       setIndex(i);
-      stepRef.current(i);
+      handlersRef.current.onStep(i);
       const step = steps[i];
       if (step.kind === 'rest') {
         setMode('resting');
@@ -121,6 +129,40 @@ export function usePullSession(stage: Stage, onComplete: () => void, onStep: (in
     if (mode === 'warmup') warmTo(WARMUP.length);
   }, [mode, warmTo]);
 
+  /** Ends the current set with its result and moves on. */
+  const finishSet = useCallback((value: number) => {
+    const step = steps[index];
+    if (step.kind !== 'work') return;
+    clear();
+    handlersRef.current.onSet(step.exercise, step.set, value);
+    goTo(index + 1);
+  }, [steps, index, goTo]);
+
+  /** Counts a set of negatives out loud: lower, step back up, repeat. */
+  const countReps = useCallback(() => {
+    const step = steps[index];
+    if (mode !== 'ready' || step.kind !== 'work' || !step.exercise.tempo) return;
+    const { tempo } = step.exercise;
+    const reps = setTarget(step.exercise);
+    const lower = (r: number) => {
+      setRep(r);
+      setMode('lowering');
+      beep(TONE.squeeze);
+      vibrate(40);
+      countdown(tempo, () => {
+        beep(TONE.done, 0.2);
+        vibrate(80);
+        if (r >= reps) finishSet(reps);
+        else {
+          setMode('climbing');
+          countdown(CLIMB_SECONDS, () => lower(r + 1));
+        }
+      }, true);
+    };
+    setMode('preparing');
+    countdown(HOLD_PREP_SECONDS, () => lower(1));
+  }, [steps, index, mode, countdown, finishSet]);
+
   /** Main button while a set is up. */
   const primary = useCallback(() => {
     const step = steps[index];
@@ -135,14 +177,14 @@ export function usePullSession(stage: Stage, onComplete: () => void, onStep: (in
         countdown(hold, () => {
           beep(TONE.done, 0.2);
           vibrate(80);
-          goTo(index + 1);
+          finishSet(hold);
         });
       });
     } else {
       beep(TONE.relax);
-      goTo(index + 1);
+      finishSet(setTarget(step.exercise));
     }
-  }, [steps, index, mode, countdown, goTo]);
+  }, [steps, index, mode, countdown, finishSet]);
 
   const skipRest = useCallback(() => {
     if (mode !== 'resting') return;
@@ -150,13 +192,18 @@ export function usePullSession(stage: Stage, onComplete: () => void, onStep: (in
     goTo(index + 1);
   }, [mode, index, goTo]);
 
-  /** Could not hold for the full time: end this set and go on to the rest. */
-  const endHold = useCallback(() => {
-    if (mode !== 'holding') return;
-    clear();
+  /** Could not finish a hold or counted set: keep what was done and go on to the rest. */
+  const endEarly = useCallback(() => {
+    const step = steps[index];
+    if (step.kind !== 'work') return;
+    let value: number;
+    if (mode === 'holding') value = Math.floor((step.exercise.hold ?? 0) - remaining);
+    else if (mode === 'lowering') value = rep - 1;
+    else if (mode === 'climbing') value = rep;
+    else return;
     beep(TONE.relax);
-    goTo(index + 1);
-  }, [mode, index, goTo]);
+    finishSet(value);
+  }, [steps, index, mode, remaining, rep, finishSet]);
 
   const extendRest = useCallback(() => {
     if (mode !== 'resting') return;
@@ -183,6 +230,7 @@ export function usePullSession(stage: Stage, onComplete: () => void, onStep: (in
     steps,
     step: mode === 'idle' || mode === 'warmup' ? null : steps[index],
     index,
+    rep,
     warmup: mode === 'warmup' ? { ...WARMUP[warmIndex], index: warmIndex } : null,
     mode,
     remaining,
@@ -192,7 +240,8 @@ export function usePullSession(stage: Stage, onComplete: () => void, onStep: (in
     nextWarmup,
     skipWarmup,
     skipRest,
-    endHold,
+    countReps,
+    endEarly,
     extendRest,
     stop,
   };

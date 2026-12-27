@@ -234,6 +234,8 @@ export function buildPullSteps(stage: Stage): PullStep[] {
 
 /** Seconds between tapping "start hold" and the hold itself, to get on the bar or the floor. */
 export const HOLD_PREP_SECONDS = 5;
+/** Counted negatives: seconds to step back up on the chair between reps. */
+export const CLIMB_SECONDS = 8;
 /** Seconds added by one tap on "more rest". */
 export const EXTRA_REST_SECONDS = 15;
 
@@ -251,6 +253,11 @@ export function resumePoint(stage: Stage, index: number): number | null {
 /** Sets still to do from step `index` on. */
 export function setsLeft(stage: Stage, index: number): number {
   return buildPullSteps(stage).slice(index).filter((s) => s.kind === 'work').length;
+}
+
+/** Planned reps or seconds of one set; the low end of a range like "1–2". */
+export function setTarget(e: StageExercise): number {
+  return e.hold ?? (typeof e.reps === 'number' ? e.reps : parseInt(e.reps ?? '0', 10));
 }
 
 export function formatDose(e: StageExercise): string {

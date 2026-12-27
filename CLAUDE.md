@@ -29,6 +29,8 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
 - Theme: `prefs.theme` auto/light/dark sets `data-theme` on <html> (`src/lib/theme.ts`).
 - Pull-up beginners: `PLACEMENT` questions suggest a starting stage (`PlacementCheck`, until `pull.placed`),
   `WARMUP` plays before the first set, each exercise has an `easier` version and a common `mistake`.
+- Set results: every pull-up set is saved in `pull.results` (`recordSet`; reps, or seconds for holds) and can be
+  corrected during the rest (`LastSetStepper`). Exercises with `tempo` offer a counted mode (lowering/climbing).
 - `src/session/` `useKegelSession` (auto-pauses when the page is hidden), `usePullSession` (5 s prep before
   holds; each step reached is saved as `pull.draft` so today's session can be resumed)
 - `src/programs/demos.ts` + `src/components/ExerciseDemo.tsx` animated illustrated demos (one per

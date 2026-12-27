@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { DayGrid } from '../components/DayGrid';
 import { vi } from '../i18n/vi';
 import { activeDays, dayKey, shortDate, streak, totalSessions } from '../lib/date';
-import { removeLastMaxTest, update, useProgress } from '../storage/progress';
+import { EXERCISES, STAGES, type ExerciseKey } from '../programs/pullup';
+import { bestSet, removeLastMaxTest, update, useProgress } from '../storage/progress';
 import { useToday } from '../lib/useToday';
+
+/** Exercises measured in seconds rather than reps. */
+const TIMED = new Set(STAGES.flatMap((s) => s.exercises).filter((e) => e.hold).map((e) => e.key));
 
 export function ProgressPage() {
   const { kegel, pull } = useProgress();
@@ -26,6 +30,10 @@ export function ProgressPage() {
   };
 
   const tests = pull.maxTests.slice(-8);
+  const results = (Object.keys(EXERCISES) as ExerciseKey[]).flatMap((key) => {
+    const list = pull.results[key];
+    return list ? [{ key, best: bestSet(list), latest: list[list.length - 1], unit: TIMED.has(key) ? vi.pull.seconds : vi.pull.reps }] : [];
+  });
   const latest = tests[tests.length - 1];
   const best = Math.max(1, ...tests.map((t) => t.reps));
 
@@ -52,6 +60,23 @@ export function ProgressPage() {
           <div><b>{pull.stage + 1}</b><span>{vi.progress.stage}</span></div>
         </div>
         <DayGrid log={pull.log} today={today} />
+      </section>
+
+      <section className="card" aria-labelledby="results-h">
+        <h2 id="results-h" className="h2">{vi.progress.resultsTitle}</h2>
+        {results.length === 0 ? (
+          <p className="muted small">{vi.progress.resultsEmpty}</p>
+        ) : (
+          <ul className="results">
+            {results.map((r) => (
+              <li key={r.key}>
+                <span className="exname">{EXERCISES[r.key].name}</span>
+                <span className="small">{vi.progress.best(r.best, r.unit)}</span>
+                <span className="muted small mono">{shortDate(r.latest.date)}: {vi.pull.setList(r.latest.sets)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="card" aria-labelledby="max-h">

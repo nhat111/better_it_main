@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { DayLog } from '../lib/date';
 import { KEGEL_LEVELS, KEGEL_DAYS_TO_LEVEL_UP } from '../programs/kegel';
-import { readyForNextStage, resumePoint, STAGES } from '../programs/pullup';
+import { EXERCISES, type ExerciseKey, readyForNextStage, resumePoint, STAGES } from '../programs/pullup';
 
 // All user data lives in one localStorage object. No accounts, nothing leaves
 // the device unless the user exports it from Settings.
@@ -17,6 +17,15 @@ export interface MaxTest {
   reps: number;
 }
 
+/** What was done on one day for one exercise: reps or seconds held, per set. */
+export interface ExerciseResult {
+  date: string;
+  sets: number[];
+}
+/** Oldest first. */
+export type ExerciseResults = Partial<Record<ExerciseKey, ExerciseResult[]>>;
+const MAX_RESULTS = 100;
+
 /** An unfinished pull-up session: the step to continue from, valid on `date` only. */
 export interface PullDraft {
   date: string;
@@ -29,7 +38,7 @@ export interface Progress {
   /** `sessionsAtLevel` counts training days; the name is kept for stored data. */
   kegel: { level: number; sessionsAtLevel: number; log: DayLog };
   /** `placed`: the starting-stage check was answered or skipped. */
-  pull: { placed: boolean; stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null };
+  pull: { placed: boolean; stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null; results: ExerciseResults };
   prefs: { sound: boolean; installHintDismissed: boolean; theme: Theme };
 }
 
@@ -37,7 +46,7 @@ export function emptyProgress(): Progress {
   return {
     version: 1,
     kegel: { level: 0, sessionsAtLevel: 0, log: {} },
-    pull: { placed: false, stage: 0, sessionsAtStage: 0, log: {}, maxTests: [], draft: null },
+    pull: { placed: false, stage: 0, sessionsAtStage: 0, log: {}, maxTests: [], draft: null, results: {} },
     prefs: { sound: true, installHintDismissed: false, theme: 'auto' },
   };
 }
@@ -67,6 +76,20 @@ function pullDraft(v: unknown): PullDraft | null {
   return { date: v.date, stage, index };
 }
 
+function exerciseResults(v: unknown): ExerciseResults {
+  const out: ExerciseResults = {};
+  if (!isObj(v)) return out;
+  for (const key of Object.keys(EXERCISES) as ExerciseKey[]) {
+    const list = v[key];
+    if (!Array.isArray(list)) continue;
+    const ok = list
+      .filter((r): r is ExerciseResult => isObj(r) && typeof r.date === 'string' && DAY.test(r.date) && Array.isArray(r.sets) && r.sets.length > 0)
+      .map((r) => ({ date: r.date, sets: r.sets.slice(0, 20).map((n) => int(n, 0, 1000, 0)) }));
+    if (ok.length > 0) out[key] = ok.slice(-MAX_RESULTS);
+  }
+  return out;
+}
+
 /** Turns anything into a valid Progress, keeping whatever parts are usable. */
 export function parseProgress(raw: unknown): Progress {
   const p = emptyProgress();
@@ -87,6 +110,7 @@ export function parseProgress(raw: unknown): Progress {
         .map((t) => ({ date: t.date, reps: int(t.reps, 0, 100, 0) }));
     }
     p.pull.draft = pullDraft(raw.pull.draft);
+    p.pull.results = exerciseResults(raw.pull.results);
   }
   if (isObj(raw.prefs)) {
     p.prefs.sound = raw.prefs.sound !== false;
@@ -152,6 +176,27 @@ export function savePullDraft(p: Progress, day: string, index: number): Progress
 export function resumeIndex(p: Progress, day: string): number | null {
   const d = p.pull.draft;
   return d && d.date === day && d.stage === p.pull.stage ? d.index : null;
+}
+
+/**
+ * Saves the result of set `set` (1-based). Also used to correct the set just
+ * done; later sets of the same day are dropped, so redoing a session replaces it.
+ */
+export function recordSet(p: Progress, day: string, key: ExerciseKey, set: number, value: number): Progress {
+  const list = p.pull.results[key] ?? [];
+  const sets = list.find((r) => r.date === day)?.sets ?? [];
+  const entry = { date: day, sets: [...sets.slice(0, set - 1), Math.min(1000, Math.max(0, value))] };
+  const results = { ...p.pull.results, [key]: [...list.filter((r) => r.date !== day), entry].slice(-MAX_RESULTS) };
+  return { ...p, pull: { ...p.pull, results } };
+}
+
+/** The most recent result from a day before `day`. */
+export function previousResult(p: Progress, key: ExerciseKey, day: string): ExerciseResult | null {
+  return p.pull.results[key]?.findLast((r) => r.date < day) ?? null;
+}
+
+export function bestSet(results: readonly ExerciseResult[]): number {
+  return Math.max(0, ...results.flatMap((r) => r.sets));
 }
 
 export function removeLastMaxTest(p: Progress): Progress {
