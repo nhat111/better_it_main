@@ -391,3 +391,4 @@ a { color: inherit; text-decoration: none; }
 .results li .muted { grid-column: 1 / -1; }
 .trainer .row.center .btn:not(.btn-lg) { padding-inline: 12px; }
 .segmented button:disabled { opacity: .4; cursor: default; }
+.trainer.working .cue { font-size: .88rem; line-height: 1.45; max-width: 100%; }

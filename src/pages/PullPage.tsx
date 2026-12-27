@@ -115,7 +115,7 @@ export function PullPage() {
       big = String(Math.ceil(s.remaining));
       unit = vi.pull.repOf(s.rep, setTarget(e));
     }
-    cue = s.mode === 'lowering' ? vi.pull.lowerCue : s.mode === 'climbing' ? vi.pull.climbCue : s.mode === 'holding' ? vi.pull.holdCue : easierAt === s.index ? <><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</> : EXERCISES[e.key].cue;
+    cue = s.mode === 'lowering' ? vi.pull.lowerCue : s.mode === 'climbing' ? vi.pull.climbCue : s.mode === 'holding' ? vi.pull.holdCue : easierAt === s.index ? <><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</> : <>{EXERCISES[e.key].cue}{EXERCISES[e.key].lowBar && <> <strong>{vi.pull.lowBar}:</strong> {EXERCISES[e.key].lowBar}</>}</>;
   } else if (result === 'done') {
     cue = (
       <>
@@ -197,6 +197,7 @@ export function PullPage() {
                   </div>
                   <p className="muted small expcue">{EXERCISES[e.key].cue}</p>
                   {pull.results[e.key] && <p className="small expcue"><strong>{vi.pull.latest(shortDate(pull.results[e.key]!.at(-1)!.date))}:</strong> {vi.pull.setList(pull.results[e.key]!.at(-1)!.sets)} {e.hold ? vi.pull.seconds : vi.pull.reps}</p>}
+                  {EXERCISES[e.key].lowBar && <p className="small expcue"><strong>{vi.pull.lowBar}:</strong> {EXERCISES[e.key].lowBar}</p>}
                   <p className="small expcue"><strong>{vi.pull.mistake}:</strong> {EXERCISES[e.key].mistake}</p>
                   <p className="small expcue"><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</p>
                 </div>

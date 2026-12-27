@@ -118,6 +118,7 @@ export const vi = {
     tooHard: 'Khó quá?',
     showCue: 'Xem cách tập',
     easier: 'Cách nhẹ hơn',
+    lowBar: 'Xà thấp',
     mistake: 'Lỗi hay gặp',
     readyTitle: (n: number) => `Sẵn sàng lên giai đoạn ${n}?`,
     readyHelp: 'Bạn đã tập đủ số buổi. Lên giai đoạn sau khi làm được hết các mục này:',

@@ -6,6 +6,8 @@ export type ExerciseKey =
 export interface Exercise {
   name: string;
   cue: string;
+  /** Short tip for a bar so low that the feet reach the floor. */
+  lowBar?: string;
   /** What to do when the set is too hard. */
   easier: string;
   /** The most common beginner mistake. */
@@ -49,12 +51,14 @@ export const EXERCISES: Record<ExerciseKey, Exercise> = {
   hang: {
     name: 'Treo xà thụ động',
     cue: 'Nắm xà rộng hơn vai, tay duỗi thẳng, thả lỏng vai, thở đều. Tăng sức nắm và giãn khớp vai.',
+    lowBar: 'co gối, đưa cẳng chân ra sau.',
     easier: 'Để mũi chân chạm ghế hoặc sàn, đỡ bớt sức nặng.',
     mistake: 'Cố bám đến lúc tuột tay. Bước xuống trước khi hết sức nắm.',
   },
   scap: {
     name: 'Kéo bả vai',
     cue: 'Treo thẳng tay, kéo hai bả vai xuống và ra sau để người nhích lên vài cm, giữ 1 giây rồi hạ. Không gập khuỷu.',
+    lowBar: 'co gối, đưa cẳng chân ra sau.',
     easier: 'Để mũi chân chạm ghế, chỉ nhích vai trong tầm làm được.',
     mistake: 'Gập khuỷu để kéo người lên thay vì dùng bả vai.',
   },
@@ -67,24 +71,28 @@ export const EXERCISES: Record<ExerciseKey, Exercise> = {
   flex: {
     name: 'Giữ cằm trên xà',
     cue: 'Bước lên ghế để cằm vượt xà, rời chân khỏi ghế, siết lưng và tay giữ nguyên vị trí.',
+    lowBar: 'co gối, đưa cẳng chân ra sau.',
     easier: 'Để một chân chạm ghế, đỡ bớt sức nặng.',
     mistake: 'Rướn cổ cho cằm qua xà trong khi vai nhô lên tai.',
   },
   neg: {
     name: 'Hạ chậm (negative)',
     cue: 'Bước ghế lên vị trí cằm trên xà, rời chân, hạ người thật chậm đến khi tay duỗi hết. Đếm thầm từng giây.',
+    lowBar: 'co gối suốt lúc hạ.',
     easier: 'Hạ trong 2–3 giây, hoặc để một chân trên ghế đỡ bớt.',
     mistake: 'Rơi nhanh ở nửa dưới. Không hạ chậm được nữa thì dừng hiệp.',
   },
   band: {
     name: 'Kéo xà có dây hỗ trợ',
     cue: 'Móc dây kháng lực lên xà, đặt đầu gối hoặc bàn chân vào dây. Kéo đến cằm qua xà. Không có dây thì nhảy kéo.',
+    lowBar: 'co gối, đặt gối vào dây.',
     easier: 'Dùng dây dày hơn, hoặc đứng cả hai chân vào dây.',
     mistake: 'Nảy theo dây thay vì kéo bằng lưng.',
   },
   pull: {
     name: 'Pull-up toàn phần',
     cue: 'Từ treo thẳng tay, kéo đến cằm qua xà, không đung đưa. Mỗi hiệp làm số lần sạch tối đa, dừng khi bắt đầu sai tư thế.',
+    lowBar: 'co gối, không đá chân.',
     easier: 'Kéo một lần rồi hạ thật chậm, hoặc đổi sang kéo có dây.',
     mistake: 'Đung đưa, đá chân lấy đà, không duỗi hết tay.',
   },
