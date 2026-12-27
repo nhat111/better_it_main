@@ -195,6 +195,15 @@ export const WARMUP: readonly WarmupItem[] = [
   { name: 'Chống đẩy nhẹ', seconds: 45, cue: 'Chống tay lên tường hoặc chống gối, làm chậm và thoải mái. Chưa cần mỏi.' },
 ];
 
+/** Optional stretches after the session. Gentle holds, never to the point of pain. */
+export const COOLDOWN: readonly WarmupItem[] = [
+  { name: 'Giãn lưng xô', seconds: 40, cue: 'Hai tay vịn ghế hoặc cạnh bàn chắc, lùi chân, đẩy hông ra sau và để ngực hạ xuống. Căng nhẹ, không đau.' },
+  { name: 'Giãn ngực và vai trước', seconds: 40, cue: 'Tì cẳng tay vào khung cửa, bước nhẹ tới trước. Nửa thời gian thì đổi bên.' },
+  { name: 'Giãn vai sau', seconds: 40, cue: 'Đưa một tay ngang ngực, tay kia ép nhẹ vào người. Nửa thời gian thì đổi bên.' },
+  { name: 'Giãn cẳng tay', seconds: 40, cue: 'Duỗi thẳng một tay, tay kia kéo nhẹ các ngón về phía mình. Nửa thời gian thì đổi bên.' },
+  { name: 'Thở chậm', seconds: 30, cue: 'Đứng hoặc ngồi thoải mái, hít vào bằng mũi, thở ra dài hơn hít vào.' },
+];
+
 export const WARMUP_SECONDS = WARMUP.reduce((a, w) => a + w.seconds, 0);
 
 /** Placement check: the first "no" decides the starting stage. */
@@ -253,6 +262,11 @@ export function resumePoint(stage: Stage, index: number): number | null {
 /** Sets still to do from step `index` on. */
 export function setsLeft(stage: Stage, index: number): number {
   return buildPullSteps(stage).slice(index).filter((s) => s.kind === 'work').length;
+}
+
+/** Exercise name without its English gloss, for the spoken cues. */
+export function spokenName(e: StageExercise): string {
+  return EXERCISES[e.key].name.replace(/\s*\(.*?\)/g, '');
 }
 
 /** Planned reps or seconds of one set; the low end of a range like "1–2". */

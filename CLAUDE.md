@@ -28,7 +28,7 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
   day counts (`completeKegel` / `completePull`), every session is still logged.
 - Theme: `prefs.theme` auto/light/dark sets `data-theme` on <html> (`src/lib/theme.ts`).
 - Pull-up beginners: `PLACEMENT` questions suggest a starting stage (`PlacementCheck`, until `pull.placed`),
-  `WARMUP` plays before the first set, each exercise has an `easier` version and a common `mistake`.
+  `WARMUP` plays before the first set (`COOLDOWN` stretches are offered after the session is saved), each exercise has an `easier` version and a common `mistake`.
 - Set results: every pull-up set is saved in `pull.results` (`recordSet`; reps, or seconds for holds) and can be
   corrected during the rest (`LastSetStepper`). Exercises with `tempo` offer a counted mode (lowering/climbing).
 - `src/session/` `useKegelSession` (auto-pauses when the page is hidden), `usePullSession` (5 s prep before
@@ -40,6 +40,8 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
   `EXERCISES[k].core` and render in the `floor` demo view.
 - `src/programs/muscles.ts` muscles per exercise (primary/secondary); `MuscleMap` (front/back body
   map) and `MuscleChips` render them. Keep muscle claims standard and conservative.
+- `src/lib/speech.ts` opt-in spoken cues (`prefs.voice`, off by default) with the phone's Vietnamese voice;
+  texts in `vi.voice`. Beeps must stay sufficient on their own.
 - `src/lib/device.ts` beep, vibrate, screen wake lock
 - `sw/sw.js` service worker template; `vite.config.ts` injects precache list + version
 - `scripts/make_icons.py` renders `public/icons/*`

@@ -1,4 +1,5 @@
 import { getProgress } from '../storage/progress';
+import { stopSpeaking } from './speech';
 
 // Short tones for phase changes. Browsers only allow audio after a user
 // gesture, and every session starts from a button tap, so that is satisfied.
@@ -75,7 +76,7 @@ export function keepAwake(on: boolean): void {
 // - Safari/WebKit 16.4+: navigator.audioSession.type = 'playback'.
 // - Older WebKit: a looping silent <audio> element puts the page in the
 //   playback category, and Web Audio follows it.
-// Both are released when the session ends. Only used when sound is on.
+// Both are released when the session ends. Only used when sound or voice is on.
 
 type AudioSessionNav = Navigator & { audioSession?: { type: string } };
 
@@ -97,15 +98,17 @@ function silentWav(): string {
   return `data:audio/wav;base64,${btoa(bin)}`;
 }
 
+const wantsAudio = () => getProgress().prefs.sound || getProgress().prefs.voice;
+
 /** Must first be called from a tap (Start button) so iOS allows playback. */
 export function audioFocus(on: boolean): void {
   const nav = navigator as AudioSessionNav;
   try {
     if (nav.audioSession) {
-      nav.audioSession.type = on && getProgress().prefs.sound ? 'playback' : 'auto';
+      nav.audioSession.type = on && wantsAudio() ? 'playback' : 'auto';
       return;
     }
-    if (on && getProgress().prefs.sound) {
+    if (on && wantsAudio()) {
       silentEl ??= Object.assign(new Audio(silentWav()), { loop: true });
       silentEl.setAttribute('playsinline', '');
       void silentEl.play().catch(() => undefined);
@@ -122,4 +125,5 @@ export function sessionActive(on: boolean): void {
   keepAwake(on);
   audioFocus(on);
   if (on) beep(TONE.start);
+  else stopSpeaking();
 }

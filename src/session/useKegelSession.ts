@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { beep, sessionActive, TONE, vibrate } from '../lib/device';
+import { speak, stopSpeaking } from '../lib/speech';
+import { vi } from '../i18n/vi';
 import { buildKegelPhases, isSqueeze, phaseAt, type KegelLevel, type KegelPhaseType, type PhasePosition } from '../programs/kegel';
 
 // Rising pitch while squeezing up the elevator, falling on the way down;
@@ -45,6 +47,7 @@ export function useKegelSession(level: KegelLevel, onComplete: () => void) {
         setPos(null);
         beep(TONE.done, 0.3);
         vibrate([80, 60, 80]);
+        speak(vi.kegel.done);
         completeRef.current();
         return;
       }
@@ -53,6 +56,10 @@ export function useKegelSession(level: KegelLevel, onComplete: () => void) {
         const t = phases[p.index].type;
         const tone = PHASE_TONE[t];
         if (tone) beep(tone);
+        // One-second flicks are too fast to say; the beeps carry the rhythm.
+        const next = phases[p.index + 1]?.part;
+        if (t === 'break' && next) speak(vi.voice.nextPart(vi.kegel.partNames[next]));
+        else if (t !== 'flick' && t !== 'flickRelax') speak(vi.kegel.phase[t]);
         if (isSqueeze(t)) vibrate(40);
       }
       setPos(p);
@@ -75,6 +82,7 @@ export function useKegelSession(level: KegelLevel, onComplete: () => void) {
   const pause = useCallback(() => {
     pausedAtRef.current = performance.now();
     cancelAnimationFrame(rafRef.current);
+    stopSpeaking();
     setStatus('paused');
   }, []);
 

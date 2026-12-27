@@ -39,7 +39,7 @@ export interface Progress {
   kegel: { level: number; sessionsAtLevel: number; log: DayLog };
   /** `placed`: the starting-stage check was answered or skipped. */
   pull: { placed: boolean; stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null; results: ExerciseResults };
-  prefs: { sound: boolean; installHintDismissed: boolean; theme: Theme };
+  prefs: { sound: boolean; voice: boolean; installHintDismissed: boolean; theme: Theme };
 }
 
 export function emptyProgress(): Progress {
@@ -47,7 +47,7 @@ export function emptyProgress(): Progress {
     version: 1,
     kegel: { level: 0, sessionsAtLevel: 0, log: {} },
     pull: { placed: false, stage: 0, sessionsAtStage: 0, log: {}, maxTests: [], draft: null, results: {} },
-    prefs: { sound: true, installHintDismissed: false, theme: 'auto' },
+    prefs: { sound: true, voice: false, installHintDismissed: false, theme: 'auto' },
   };
 }
 
@@ -114,6 +114,7 @@ export function parseProgress(raw: unknown): Progress {
   }
   if (isObj(raw.prefs)) {
     p.prefs.sound = raw.prefs.sound !== false;
+    p.prefs.voice = raw.prefs.voice === true;
     p.prefs.installHintDismissed = raw.prefs.installHintDismissed === true;
     if (raw.prefs.theme === 'light' || raw.prefs.theme === 'dark') p.prefs.theme = raw.prefs.theme;
   }

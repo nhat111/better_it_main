@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BREATH_IN, BREATH_OUT, BREATHS, buildKegelPhases, KEGEL_LEVELS, diagramState, kegelMinutes, kegelParts, partPreview, phaseAt, phaseScale, totalSeconds } from './kegel';
-import { buildPullSteps, formatDose, formatRest, PLACEMENT, placementStage, setTarget, STAGES } from './pullup';
+import { buildPullSteps, formatDose, formatRest, PLACEMENT, placementStage, setTarget, spokenName, STAGES } from './pullup';
 
 describe('kegel', () => {
   const level = KEGEL_LEVELS[0];
@@ -116,6 +116,11 @@ describe('pull-up', () => {
     expect(setTarget({ key: 'hang', sets: 1, hold: 45, rest: 0 })).toBe(45);
     expect(setTarget({ key: 'row', sets: 1, reps: 8, rest: 0 })).toBe(8);
     expect(setTarget({ key: 'pull', sets: 1, reps: '1–2', rest: 0 })).toBe(1);
+  });
+
+  it('spoken names drop the English gloss', () => {
+    expect(spokenName({ key: 'neg', sets: 1, reps: 3, rest: 0 })).toBe('Hạ chậm');
+    for (const stage of STAGES) for (const e of stage.exercises) expect(spokenName(e)).not.toMatch(/[()]/);
   });
 
   it('formats doses and rests', () => {

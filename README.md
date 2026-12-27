@@ -9,9 +9,9 @@ Miễn phí, không cần tài khoản, dữ liệu lưu trên máy, dùng đư�
 - **Xà đơn (beginner)**: 4 giai đoạn × 2 tuần (treo xà → kéo bả vai → hạ chậm → có hỗ trợ → pull-up đầu tiên),
   đếm hiệp, 5 giây chuẩn bị trước khi giữ, đếm ngược khi giữ và khi nghỉ (có thể nghỉ thêm), tập tiếp buổi dở trong ngày,
   câu hỏi chọn điểm bắt đầu, khởi động có đếm giờ, đếm nhịp cho bài hạ chậm, cách tập nhẹ hơn và lỗi hay gặp cho từng bài,
-  sau 6 buổi (tối đa 1 buổi mỗi ngày) thì tự kiểm tra các mục cần đạt để lên giai đoạn.
+  giãn cơ có đếm giờ sau buổi tập, sau 6 buổi (tối đa 1 buổi mỗi ngày) thì tự kiểm tra các mục cần đạt để lên giai đoạn.
 - **Tiến độ**: lịch 28 ngày, chuỗi ngày, kết quả từng hiệp của mỗi bài xà đơn, ghi số pull-up tối đa mỗi 2 tuần.
-- **Cài đặt**: bật/tắt âm báo, sao lưu / khôi phục dữ liệu ra file JSON, kiểm tra bản cập nhật.
+- **Cài đặt**: bật/tắt âm báo và giọng đọc tiếng Việt (mặc định tắt), sao lưu / khôi phục dữ liệu ra file JSON, kiểm tra bản cập nhật.
 - PWA: cài lên màn hình chính (iPhone: Chia sẻ → Thêm vào MH chính), giữ màn hình sáng khi tập.
 
 ## Phát triển

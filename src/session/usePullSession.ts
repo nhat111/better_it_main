@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { beep, sessionActive, TONE, vibrate } from '../lib/device';
-import { buildPullSteps, CLIMB_SECONDS, EXTRA_REST_SECONDS, HOLD_PREP_SECONDS, setTarget, type Stage, type StageExercise, WARMUP } from '../programs/pullup';
+import { speak } from '../lib/speech';
+import { vi } from '../i18n/vi';
+import { buildPullSteps, CLIMB_SECONDS, COOLDOWN, EXTRA_REST_SECONDS, HOLD_PREP_SECONDS, setTarget, spokenName, type Stage, type StageExercise, WARMUP } from '../programs/pullup';
 
 /**
  * idle     – not started
  * warmup   – timed warm-up moves, one after the other
+ * cooldown – timed stretches after the session was already counted
  * ready    – a set is up; waiting for the user (start a hold / finish reps)
  * preparing – short countdown to get into position before a hold
  * holding  – timed hold counting down
@@ -12,10 +15,15 @@ import { buildPullSteps, CLIMB_SECONDS, EXTRA_REST_SECONDS, HOLD_PREP_SECONDS, s
  * climbing – counted negative: stepping back up for the next rep
  * resting  – rest countdown between sets
  */
-export type PullMode = 'idle' | 'warmup' | 'ready' | 'preparing' | 'holding' | 'lowering' | 'climbing' | 'resting';
+export type PullMode = 'idle' | 'warmup' | 'cooldown' | 'ready' | 'preparing' | 'holding' | 'lowering' | 'climbing' | 'resting';
+
+/** Rests at least this long get a spoken "10 seconds left". */
+const LONG_REST = 20;
 
 interface Handlers {
   onComplete: () => void;
+  /** All stretches done or skipped through. */
+  onStretched: () => void;
   /** Each step index reached, so the session can be resumed. */
   onStep: (index: number) => void;
   /** A set ended with this many reps or seconds. */
@@ -38,7 +46,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
 
   const clear = () => window.clearInterval(timerRef.current);
 
-  const countdown = useCallback((seconds: number, done: () => void, tickEverySecond = false) => {
+  const countdown = useCallback((seconds: number, done: () => void, opts: { tickAll?: boolean; onTenLeft?: () => void } = {}) => {
     clear();
     endRef.current = performance.now() + seconds * 1000;
     let lastWhole = Math.ceil(seconds);
@@ -48,7 +56,8 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
       const whole = Math.ceil(left);
       if (whole !== lastWhole) {
         lastWhole = whole;
-        if (whole > 0 && (tickEverySecond || whole <= 3)) beep(TONE.tick, 0.06);
+        if (whole > 0 && (opts.tickAll || whole <= 3)) beep(TONE.tick, 0.06);
+        if (whole === 10) opts.onTenLeft?.();
       }
       setRemaining(left);
       if (left <= 0) {
@@ -68,6 +77,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
         setIndex(0);
         beep(TONE.done, 0.3);
         vibrate([80, 60, 80]);
+        speak(vi.pull.done);
         handlersRef.current.onComplete();
         return;
       }
@@ -76,13 +86,15 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
       const step = steps[i];
       if (step.kind === 'rest') {
         setMode('resting');
+        speak(vi.voice.rest(step.seconds));
         countdown(step.seconds, () => {
           beep(TONE.squeeze);
           vibrate(60);
           goToRef.current(i + 1);
-        });
+        }, { onTenLeft: step.seconds >= LONG_REST ? () => speak(vi.voice.tenLeft(spokenName(step.next))) : undefined });
       } else {
         setMode('ready');
+        speak(vi.voice.set(step.set, spokenName(step.exercise), step.exercise.hold, step.exercise.reps));
         setRemaining(step.exercise.hold ?? 0);
       }
     },
@@ -92,20 +104,30 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
     goToRef.current = goTo;
   }, [goTo]);
 
-  const warmToRef = useRef<(i: number) => void>(() => undefined);
+  const warmToRef = useRef<(kind: 'warmup' | 'cooldown', i: number) => void>(() => undefined);
   const warmTo = useCallback(
-    (i: number) => {
-      if (i >= WARMUP.length) {
+    (kind: 'warmup' | 'cooldown', i: number) => {
+      const list = kind === 'warmup' ? WARMUP : COOLDOWN;
+      if (i >= list.length) {
         clear();
-        goTo(0);
+        if (kind === 'warmup') {
+          goTo(0);
+          return;
+        }
+        sessionActive(false);
+        setMode('idle');
+        beep(TONE.done, 0.3);
+        speak(vi.pull.stretched);
+        handlersRef.current.onStretched();
         return;
       }
-      setMode('warmup');
+      setMode(kind);
       setWarmIndex(i);
-      countdown(WARMUP[i].seconds, () => {
+      speak(list[i].name);
+      countdown(list[i].seconds, () => {
         beep(TONE.squeeze);
         vibrate(60);
-        warmToRef.current(i + 1);
+        warmToRef.current(kind, i + 1);
       });
     },
     [countdown, goTo],
@@ -117,16 +139,21 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
   /** Starts with the warm-up, or continues at step `from` without it. */
   const begin = useCallback((from: number | null = null) => {
     sessionActive(true);
-    if (from === null) warmTo(0);
+    if (from === null) warmTo('warmup', 0);
     else goTo(from);
   }, [goTo, warmTo]);
 
+  const stretch = useCallback(() => {
+    sessionActive(true);
+    warmTo('cooldown', 0);
+  }, [warmTo]);
+
   const nextWarmup = useCallback(() => {
-    if (mode === 'warmup') warmTo(warmIndex + 1);
+    if (mode === 'warmup' || mode === 'cooldown') warmTo(mode, warmIndex + 1);
   }, [mode, warmIndex, warmTo]);
 
   const skipWarmup = useCallback(() => {
-    if (mode === 'warmup') warmTo(WARMUP.length);
+    if (mode === 'warmup') warmTo('warmup', WARMUP.length);
   }, [mode, warmTo]);
 
   /** Ends the current set with its result and moves on. */
@@ -147,6 +174,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
     const lower = (r: number) => {
       setRep(r);
       setMode('lowering');
+      speak(vi.voice.lower(r));
       beep(TONE.squeeze);
       vibrate(40);
       countdown(tempo, () => {
@@ -155,11 +183,13 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
         if (r >= reps) finishSet(reps);
         else {
           setMode('climbing');
+          speak(vi.pull.climbing);
           countdown(CLIMB_SECONDS, () => lower(r + 1));
         }
-      }, true);
+      }, { tickAll: true });
     };
     setMode('preparing');
+    speak(vi.voice.prepare);
     countdown(HOLD_PREP_SECONDS, () => lower(1));
   }, [steps, index, mode, countdown, finishSet]);
 
@@ -170,8 +200,10 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
     if (step.exercise.hold) {
       const hold = step.exercise.hold;
       setMode('preparing');
+      speak(vi.voice.prepare);
       countdown(HOLD_PREP_SECONDS, () => {
         setMode('holding');
+        speak(vi.voice.hold);
         beep(TONE.squeeze);
         vibrate(40);
         countdown(hold, () => {
@@ -223,20 +255,23 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
     sessionActive(false);
   }, []);
 
+  const timed = mode === 'warmup' ? WARMUP : mode === 'cooldown' ? COOLDOWN : null;
   const workTotal = steps.filter((s) => s.kind === 'work').length;
   const workDone = steps.slice(0, index).filter((s) => s.kind === 'work').length;
 
   return {
     steps,
-    step: mode === 'idle' || mode === 'warmup' ? null : steps[index],
+    step: mode === 'idle' || timed ? null : steps[index],
     index,
     rep,
-    warmup: mode === 'warmup' ? { ...WARMUP[warmIndex], index: warmIndex } : null,
+    /** The warm-up or cool-down move being timed. */
+    timed: timed ? { ...timed[warmIndex], index: warmIndex, total: timed.length } : null,
     mode,
     remaining,
-    progress: mode === 'idle' || mode === 'warmup' ? 0 : workDone / workTotal,
+    progress: mode === 'cooldown' ? 1 : mode === 'idle' || mode === 'warmup' ? 0 : workDone / workTotal,
     begin,
     primary,
+    stretch,
     nextWarmup,
     skipWarmup,
     skipRest,

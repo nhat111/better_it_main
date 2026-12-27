@@ -8,6 +8,12 @@ describe('parseProgress', () => {
     expect(parseProgress('x')).toEqual(emptyProgress());
   });
 
+  it('keeps the voice off unless it was turned on', () => {
+    expect(parseProgress({ prefs: {} }).prefs.voice).toBe(false);
+    expect(parseProgress({ prefs: { voice: 'yes' } }).prefs.voice).toBe(false);
+    expect(parseProgress({ prefs: { voice: true } }).prefs.voice).toBe(true);
+  });
+
   it('clamps out-of-range values and drops bad log keys', () => {
     const p = parseProgress({ kegel: { level: 99, sessionsAtLevel: -1, log: { '2026-10-10': 2, nope: 3, '2026-10-09': 'x' } } });
     expect(p.kegel.level).toBe(0);
