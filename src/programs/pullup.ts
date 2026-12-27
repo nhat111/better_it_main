@@ -152,6 +152,27 @@ export function buildPullSteps(stage: Stage): PullStep[] {
   return out;
 }
 
+/** Seconds between tapping "start hold" and the hold itself, to get on the bar or the floor. */
+export const HOLD_PREP_SECONDS = 5;
+/** Seconds added by one tap on "more rest". */
+export const EXTRA_REST_SECONDS = 15;
+
+/**
+ * Step to save so an interrupted session can continue: the set at or after
+ * `index` (a rest resumes at the set that follows it). Null when no set has
+ * been finished yet or the index is not part of this stage.
+ */
+export function resumePoint(stage: Stage, index: number): number | null {
+  const steps = buildPullSteps(stage);
+  const i = steps[index]?.kind === 'rest' ? index + 1 : index;
+  return i > 0 && steps[i]?.kind === 'work' ? i : null;
+}
+
+/** Sets still to do from step `index` on. */
+export function setsLeft(stage: Stage, index: number): number {
+  return buildPullSteps(stage).slice(index).filter((s) => s.kind === 'work').length;
+}
+
 export function formatDose(e: StageExercise): string {
   return e.hold ? `${e.sets}×${e.hold}s` : `${e.sets}×${e.reps}`;
 }

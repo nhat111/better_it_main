@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { DayLog } from '../lib/date';
 import { KEGEL_LEVELS, KEGEL_SESSIONS_TO_LEVEL_UP } from '../programs/kegel';
-import { PULL_SESSIONS_TO_STAGE_UP, STAGES } from '../programs/pullup';
+import { PULL_SESSIONS_TO_STAGE_UP, resumePoint, STAGES } from '../programs/pullup';
 
 // All user data lives in one localStorage object. No accounts, nothing leaves
 // the device unless the user exports it from Settings.
@@ -17,10 +17,17 @@ export interface MaxTest {
   reps: number;
 }
 
+/** An unfinished pull-up session: the step to continue from, valid on `date` only. */
+export interface PullDraft {
+  date: string;
+  stage: number;
+  index: number;
+}
+
 export interface Progress {
   version: 1;
   kegel: { level: number; sessionsAtLevel: number; log: DayLog };
-  pull: { stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[] };
+  pull: { stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null };
   prefs: { sound: boolean; installHintDismissed: boolean; theme: Theme };
 }
 
@@ -28,7 +35,7 @@ export function emptyProgress(): Progress {
   return {
     version: 1,
     kegel: { level: 0, sessionsAtLevel: 0, log: {} },
-    pull: { stage: 0, sessionsAtStage: 0, log: {}, maxTests: [] },
+    pull: { stage: 0, sessionsAtStage: 0, log: {}, maxTests: [], draft: null },
     prefs: { sound: true, installHintDismissed: false, theme: 'auto' },
   };
 }
@@ -45,8 +52,17 @@ function int(v: unknown, min: number, max: number, fallback: number): number {
 function dayLog(v: unknown): DayLog {
   const out: DayLog = {};
   if (!isObj(v)) return out;
-  for (const [k, n] of Object.entries(v)) if (DAY.test(k) && typeof n === 'number' && n > 0) out[k] = Math.floor(n);
+  for (const [k, n] of Object.entries(v)) if (DAY.test(k) && typeof n === 'number' && Number.isFinite(n) && n >= 1) out[k] = Math.floor(n);
   return out;
+}
+
+function pullDraft(v: unknown): PullDraft | null {
+  if (!isObj(v) || typeof v.date !== 'string' || !DAY.test(v.date)) return null;
+  const stage = int(v.stage, 0, STAGES.length - 1, -1);
+  const index = int(v.index, 1, 1000, -1);
+  // Must still point at a set, even if the program changed since it was saved.
+  if (stage < 0 || resumePoint(STAGES[stage], index) !== index) return null;
+  return { date: v.date, stage, index };
 }
 
 /** Turns anything into a valid Progress, keeping whatever parts are usable. */
@@ -67,6 +83,7 @@ export function parseProgress(raw: unknown): Progress {
         .filter((t): t is MaxTest => isObj(t) && typeof t.date === 'string' && DAY.test(t.date) && typeof t.reps === 'number')
         .map((t) => ({ date: t.date, reps: int(t.reps, 0, 100, 0) }));
     }
+    p.pull.draft = pullDraft(raw.pull.draft);
   }
   if (isObj(raw.prefs)) {
     p.prefs.sound = raw.prefs.sound !== false;
@@ -118,7 +135,24 @@ export function completePull(p: Progress, day: string): { next: Progress; levele
     leveledUp = true;
   }
   const log = { ...u.log, [day]: (u.log[day] ?? 0) + 1 };
-  return { next: { ...p, pull: { ...u, stage, sessionsAtStage, log } }, leveledUp };
+  return { next: { ...p, pull: { ...u, stage, sessionsAtStage, log, draft: null } }, leveledUp };
+}
+
+/** Remembers how far today's pull-up session got (step `index` was just reached). */
+export function savePullDraft(p: Progress, day: string, index: number): Progress {
+  const at = resumePoint(STAGES[p.pull.stage], index);
+  const draft = at === null ? null : { date: day, stage: p.pull.stage, index: at };
+  return { ...p, pull: { ...p.pull, draft } };
+}
+
+/** Step to continue from, or null when there is nothing to resume today. */
+export function resumeIndex(p: Progress, day: string): number | null {
+  const d = p.pull.draft;
+  return d && d.date === day && d.stage === p.pull.stage ? d.index : null;
+}
+
+export function removeLastMaxTest(p: Progress): Progress {
+  return { ...p, pull: { ...p.pull, maxTests: p.pull.maxTests.slice(0, -1) } };
 }
 
 // ---------- store ----------
@@ -137,6 +171,16 @@ function read(): Progress {
 
 let state: Progress | null = null;
 const listeners = new Set<() => void>();
+
+/**
+ * Drops the in-memory copy after another tab (or the installed app next to a
+ * browser tab) saved, so the next update builds on the latest data instead of
+ * overwriting it. Wired to the `storage` event in main.tsx.
+ */
+export function reloadProgress(): void {
+  state = null;
+  listeners.forEach((l) => l());
+}
 
 function current(): Progress {
   if (!state) state = read();

@@ -9,7 +9,8 @@ export function beep(freq: number, seconds = 0.12): void {
   try {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     ctx ??= new AC();
-    if (ctx.state === 'suspended') void ctx.resume();
+    // 'suspended', or iOS's 'interrupted' after a call or app switch.
+    if (ctx.state !== 'running') void ctx.resume();
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.frequency.value = freq;
@@ -43,7 +44,10 @@ let wanted = false;
 
 async function acquire(): Promise<void> {
   try {
-    lock = (await navigator.wakeLock?.request('screen')) ?? null;
+    const l = (await navigator.wakeLock?.request('screen')) ?? null;
+    // The session may have ended while the request was pending.
+    if (wanted) lock = l;
+    else await l?.release();
   } catch {
     lock = null;
   }

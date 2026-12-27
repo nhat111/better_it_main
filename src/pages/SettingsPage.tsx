@@ -37,6 +37,7 @@ export function SettingsPage() {
     const r = await checkForUpdate();
     if (r === 'latest') setNotice({ ok: true, text: vi.settings.latest });
     if (r === 'unavailable') setNotice({ ok: false, text: vi.settings.unavailable });
+    if (r === 'offline') setNotice({ ok: false, text: vi.settings.updateFailed });
   };
 
   return (

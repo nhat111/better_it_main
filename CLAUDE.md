@@ -24,7 +24,8 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
   `KegelDiagram` (trunk canister: diaphragm + pelvic-floor sling, driven by `diagramState`) shows
   live in the trainer and as looping part previews (`partPreview`) on the plan card.
 - Theme: `prefs.theme` auto/light/dark sets `data-theme` on <html> (`src/lib/theme.ts`).
-- `src/session/` `useKegelSession`, `usePullSession`
+- `src/session/` `useKegelSession` (auto-pauses when the page is hidden), `usePullSession` (5 s prep before
+  holds; each step reached is saved as `pull.draft` so today's session can be resumed)
 - `src/programs/demos.ts` + `src/components/ExerciseDemo.tsx` animated illustrated demos (one per
   pull-up exercise; keyframe poses in a 120×140 box, eased and looped; static under reduced motion).
   Worked muscles are tinted on the figure.

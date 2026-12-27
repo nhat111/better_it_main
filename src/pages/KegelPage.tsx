@@ -70,7 +70,7 @@ export function KegelPage() {
             </h1>
           </div>
           <span className={`chip ${previewing ? 'muted-chip' : 'warm'}`}>
-            {previewing ? vi.roadmap.preview : `${vi.roadmap.current} · ${vi.roadmap.sessions(kegel.sessionsAtLevel, KEGEL_SESSIONS_TO_LEVEL_UP)}`}
+            {previewing ? vi.roadmap.preview : `${vi.roadmap.current} · ${last ? vi.roadmap.sessionsMax(kegel.sessionsAtLevel) : vi.roadmap.sessions(kegel.sessionsAtLevel, KEGEL_SESSIONS_TO_LEVEL_UP)}`}
           </span>
         </div>
         <p className="posture">
@@ -113,7 +113,7 @@ export function KegelPage() {
         )}
       </section>
 
-      {!previewing && <section ref={trainerRef} className={`card trainer ${t && isSqueeze(t) ? 'squeeze' : ''}`} aria-live="polite">
+      {!previewing && <section ref={trainerRef} className={`card trainer ${t && isSqueeze(t) ? 'squeeze' : ''}`}>
         <div className="trainer-row">
           <div className="ring">
             <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -127,7 +127,7 @@ export function KegelPage() {
           </div>
           <KegelDiagram type={t ?? null} fraction={frac} part={s.phase?.part} />
         </div>
-        <p className="cue">
+        <p className="cue" aria-live="polite">
           {s.status === 'paused' ? (
             vi.kegel.paused
           ) : t ? (

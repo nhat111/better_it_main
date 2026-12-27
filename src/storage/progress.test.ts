@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activeDays, streak } from '../lib/date';
-import { completeKegel, completePull, emptyProgress, fromLegacy, parseProgress } from './progress';
+import { completeKegel, completePull, emptyProgress, fromLegacy, parseProgress, removeLastMaxTest, resumeIndex, savePullDraft } from './progress';
 
 describe('parseProgress', () => {
   it('returns defaults for junk', () => {
@@ -46,6 +46,40 @@ describe('completing sessions', () => {
     let p = emptyProgress();
     for (let i = 0; i < 6; i++) p = completePull(p, `2026-10-0${i + 1}`).next;
     expect(p.pull.stage).toBe(1);
+  });
+});
+
+describe('unfinished pull-up session', () => {
+  const day = '2026-10-10';
+
+  it('has nothing to resume before the first set is done', () => {
+    expect(savePullDraft(emptyProgress(), day, 0).pull.draft).toBeNull();
+  });
+
+  it('resumes at the set after a rest, on the same day and stage only', () => {
+    const p = savePullDraft(emptyProgress(), day, 1);
+    expect(resumeIndex(p, day)).toBe(2);
+    expect(resumeIndex(p, '2026-10-11')).toBeNull();
+    expect(resumeIndex({ ...p, pull: { ...p.pull, stage: 1 } }, day)).toBeNull();
+  });
+
+  it('survives a save and reload, and is cleared on completion', () => {
+    const p = savePullDraft(emptyProgress(), day, 4);
+    expect(parseProgress(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    expect(completePull(p, day).next.pull.draft).toBeNull();
+  });
+
+  it('drops drafts that do not point at a set', () => {
+    for (const draft of [{ date: day, stage: 0, index: 1 }, { date: day, stage: 0, index: 999 }, { date: day, stage: 9, index: 2 }, { date: 'x', stage: 0, index: 2 }, 5])
+      expect(parseProgress({ pull: { draft } }).pull.draft).toBeNull();
+  });
+});
+
+describe('max tests', () => {
+  it('removes only the latest result', () => {
+    const p = emptyProgress();
+    p.pull.maxTests = [{ date: '2026-10-01', reps: 1 }, { date: '2026-10-10', reps: 50 }];
+    expect(removeLastMaxTest(p).pull.maxTests).toEqual([{ date: '2026-10-01', reps: 1 }]);
   });
 });
 

@@ -43,7 +43,7 @@ export function registerServiceWorker(): void {
   });
 }
 
-export type UpdateCheck = 'reloading' | 'latest' | 'unavailable';
+export type UpdateCheck = 'reloading' | 'latest' | 'unavailable' | 'offline';
 
 /**
  * Manual "check for updates": asks the browser to fetch sw.js now and, if a
@@ -51,9 +51,18 @@ export type UpdateCheck = 'reloading' | 'latest' | 'unavailable';
  */
 export async function checkForUpdate(): Promise<UpdateCheck> {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return 'unavailable';
+  // The new version already took over; only this page is still the old one.
+  if (updateReady) {
+    window.location.reload();
+    return 'reloading';
+  }
   const reg = await navigator.serviceWorker.getRegistration();
   if (!reg) return 'unavailable';
-  await reg.update();
+  try {
+    await reg.update();
+  } catch {
+    return 'offline';
+  }
   const incoming = reg.installing ?? reg.waiting;
   if (!incoming) return 'latest';
   // sw.js calls skipWaiting(), so the new worker takes over on its own.

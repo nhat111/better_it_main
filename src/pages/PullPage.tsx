@@ -9,14 +9,17 @@ import { SwitchNotice } from '../components/SwitchNotice';
 import { PULL_GUIDE } from '../content/guides';
 import { vi } from '../i18n/vi';
 import { dayKey } from '../lib/date';
-import { EXERCISES, formatDose, formatRest, PULL_SESSIONS_TO_STAGE_UP, STAGES, stageMinutes, type StageExercise } from '../programs/pullup';
+import { useToday } from '../lib/useToday';
+import { EXERCISES, EXTRA_REST_SECONDS, formatDose, formatRest, PULL_SESSIONS_TO_STAGE_UP, setsLeft, STAGES, stageMinutes, type StageExercise } from '../programs/pullup';
 import { usePullSession } from '../session/usePullSession';
-import { completePull, getProgress, setProgress, update, useProgress } from '../storage/progress';
+import { completePull, getProgress, resumeIndex, savePullDraft, setProgress, update, useProgress } from '../storage/progress';
 
 const doseText = (e: StageExercise) => (e.hold ? `${e.hold} ${vi.pull.seconds}` : `${e.reps} ${vi.pull.reps}`);
 
 export function PullPage() {
-  const { pull } = useProgress();
+  const progress = useProgress();
+  const { pull } = progress;
+  const resumeAt = resumeIndex(progress, dayKey(useToday()));
   const [viewing, setViewing] = useState<number | null>(null);
   const viewIdx = viewing ?? pull.stage;
   const previewing = viewIdx !== pull.stage;
@@ -32,11 +35,18 @@ export function PullPage() {
     setProgress(next);
     setResult('done');
     setUnlocked(leveledUp ? next.pull.stage + 1 : null);
-  });
+  }, (index) => update((p) => savePullDraft(p, dayKey(new Date()), index)));
+
+  const begin = (from: number) => {
+    setResult(null);
+    setUnlocked(null);
+    s.begin(from);
+    runnerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const active = s.mode !== 'idle';
   const switchStage = () => {
-    update((p) => ({ ...p, pull: { ...p.pull, stage: viewIdx, sessionsAtStage: 0 } }));
+    update((p) => ({ ...p, pull: { ...p.pull, stage: viewIdx, sessionsAtStage: 0, draft: null } }));
     setViewing(null);
     setPreview(null);
   };
@@ -70,6 +80,7 @@ export function PullPage() {
       big = String(e.reps);
       unit = e.tempo ? vi.pull.repsTempo(e.tempo) : vi.pull.reps;
     }
+    if (s.mode === 'preparing') eyebrow = vi.pull.prepLabel;
     cue = s.mode === 'holding' ? vi.pull.holdCue : EXERCISES[e.key].cue;
   } else if (result === 'done') {
     cue = (
@@ -78,6 +89,8 @@ export function PullPage() {
         {unlocked && ` ${vi.pull.unlocked(unlocked)}`}
       </>
     );
+  } else if (resumeAt !== null) {
+    cue = vi.pull.resumeCue(setsLeft(stage, resumeAt));
   } else if (result === 'stopped') {
     cue = vi.common.stopped;
   }
@@ -103,7 +116,7 @@ export function PullPage() {
             </h1>
           </div>
           <span className={`chip ${previewing ? 'muted-chip' : 'warm'}`}>
-            {previewing ? vi.roadmap.preview : `${vi.roadmap.current} · ${vi.roadmap.sessions(pull.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP)}`}
+            {previewing ? vi.roadmap.preview : `${vi.roadmap.current} · ${last ? vi.roadmap.sessionsMax(pull.sessionsAtStage) : vi.roadmap.sessions(pull.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP)}`}
           </span>
         </div>
         <ol className="exlist">
@@ -149,7 +162,7 @@ export function PullPage() {
         )}
       </section>
 
-      {!previewing && <section ref={runnerRef} className={`card trainer ${s.mode === 'resting' ? 'resting' : active ? 'working' : ''}`} aria-live="polite">
+      {!previewing && <section ref={runnerRef} className={`card trainer ${s.mode === 'resting' ? 'resting' : active ? 'working' : ''}`}>
         <div className="progress" aria-hidden="true">
           <i style={{ width: `${s.progress * 100}%` }} />
         </div>
@@ -171,15 +184,20 @@ export function PullPage() {
         </div>
         <div className="row center">
           {!active && (
-            <button className="btn btn-lg" onClick={() => { setResult(null); setUnlocked(null); s.begin(); runnerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
-              {vi.pull.begin}
+            <button className="btn btn-lg" onClick={() => begin(resumeAt ?? 0)}>
+              {resumeAt !== null ? vi.pull.resume : vi.pull.begin}
             </button>
+          )}
+          {!active && resumeAt !== null && (
+            <button className="btn ghost" onClick={() => begin(0)}>{vi.pull.restart}</button>
           )}
           {s.mode === 'ready' && step?.kind === 'work' && (
             <button className="btn btn-lg" onClick={s.primary}>
               {step.exercise.hold ? vi.pull.startHold : vi.pull.setDone}
             </button>
           )}
+          {s.mode === 'holding' && <button className="btn ghost" onClick={s.endHold}>{vi.pull.endHold}</button>}
+          {s.mode === 'resting' && <button className="btn ghost" onClick={s.extendRest} aria-label={vi.pull.moreRestLabel(EXTRA_REST_SECONDS)}>{vi.pull.moreRest(EXTRA_REST_SECONDS)}</button>}
           {s.mode === 'resting' && <button className="btn ghost" onClick={s.skipRest}>{vi.pull.skipRest}</button>}
           {active && (
             <button className="btn ghost" onClick={() => { s.stop(); setResult('stopped'); }}>
@@ -187,7 +205,7 @@ export function PullPage() {
             </button>
           )}
         </div>
-        <p className="cue">{cue}</p>
+        <p className="cue" aria-live="polite">{cue}</p>
       </section>}
 
       <Guide items={PULL_GUIDE} />
