@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DayGrid } from '../components/DayGrid';
 import { vi } from '../i18n/vi';
 import { activeDays, dayKey, shortDate, streak, totalSessions } from '../lib/date';
-import { update, useProgress } from '../storage/progress';
+import { removeLastMaxTest, update, useProgress } from '../storage/progress';
 import { useToday } from '../lib/useToday';
 
 export function ProgressPage() {
@@ -10,6 +10,7 @@ export function ProgressPage() {
   const today = useToday();
   const [input, setInput] = useState('');
   const [error, setError] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,10 +21,12 @@ export function ProgressPage() {
     }
     setError(false);
     setInput('');
-    update((p) => ({ ...p, pull: { ...p.pull, maxTests: [...p.pull.maxTests, { date: dayKey(today), reps: v }] } }));
+    setConfirmDelete(false);
+    update((p) => ({ ...p, pull: { ...p.pull, maxTests: [...p.pull.maxTests, { date: dayKey(new Date()), reps: v }] } }));
   };
 
   const tests = pull.maxTests.slice(-8);
+  const latest = tests[tests.length - 1];
   const best = Math.max(1, ...tests.map((t) => t.reps));
 
   return (
@@ -81,6 +84,20 @@ export function ProgressPage() {
                 <span className="bar-label">{shortDate(t.date)}</span>
               </div>
             ))}
+          </div>
+        )}
+        {latest && !confirmDelete && (
+          <button type="button" className="link-btn small" onClick={() => setConfirmDelete(true)}>{vi.progress.maxDelete}</button>
+        )}
+        {latest && confirmDelete && (
+          <div className="confirm" role="alertdialog" aria-label={vi.progress.maxDelete}>
+            <p>{vi.progress.maxDeleteConfirm(shortDate(latest.date), latest.reps)}</p>
+            <div className="row">
+              <button type="button" className="btn danger" onClick={() => { update(removeLastMaxTest); setConfirmDelete(false); }}>
+                {vi.settings.resetYes}
+              </button>
+              <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>{vi.settings.resetNo}</button>
+            </div>
           </div>
         )}
       </section>

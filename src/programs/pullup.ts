@@ -6,6 +6,10 @@ export type ExerciseKey =
 export interface Exercise {
   name: string;
   cue: string;
+  /** What to do when the set is too hard. */
+  easier: string;
+  /** The most common beginner mistake. */
+  mistake: string;
   /** Core finisher done at the end of the session. */
   core?: boolean;
 }
@@ -18,49 +22,71 @@ export const EXERCISES: Record<ExerciseKey, Exercise> = {
     name: 'Plank chống gối',
     core: true,
     cue: `Chống cẳng tay, khuỷu ngay dưới vai, gối chạm sàn. Siết bụng và mông để thân từ gối đến đầu thẳng một đường. ${BREATH}`,
+    easier: 'Chống hai tay lên ghế hoặc mép giường chắc chắn thay vì sàn.',
+    mistake: 'Võng lưng dưới hoặc đẩy mông lên cao.',
   },
   plank: {
     name: 'Plank cẳng tay',
     core: true,
     cue: `Như plank chống gối nhưng duỗi thẳng chân, mũi chân chống sàn. Không võng lưng, không đẩy mông cao. ${BREATH}`,
+    easier: 'Hạ gối chạm sàn, giữ tiếp cho hết giờ.',
+    mistake: 'Võng lưng dưới khi mỏi, nín thở.',
   },
   sidePlank: {
     name: 'Plank nghiêng',
     core: true,
     cue: `Nằm nghiêng, chống một cẳng tay, nâng hông lên thành đường thẳng từ chân đến đầu. Đổi bên sau mỗi hiệp. ${PELVIC}`,
+    easier: 'Co gối và chống bằng gối dưới thay vì bàn chân.',
+    mistake: 'Để hông xệ xuống, vai đổ về trước.',
   },
   hollow: {
     name: 'Hollow hold',
     core: true,
     cue: `Nằm ngửa, ép lưng dưới sát sàn, nhấc vai và hai chân lên, tay duỗi qua đầu. Đây là tư thế thân người khi kéo xà. Khó quá thì co gối. ${PELVIC}`,
+    easier: 'Co gối về phía ngực, hai tay để dọc thân.',
+    mistake: 'Lưng dưới hở khỏi sàn. Khi đó nâng chân cao hơn.',
   },
   hang: {
     name: 'Treo xà thụ động',
     cue: 'Nắm xà rộng hơn vai, tay duỗi thẳng, thả lỏng vai, thở đều. Tăng sức nắm và giãn khớp vai.',
+    easier: 'Để mũi chân chạm ghế hoặc sàn, đỡ bớt sức nặng.',
+    mistake: 'Cố bám đến lúc tuột tay. Bước xuống trước khi hết sức nắm.',
   },
   scap: {
     name: 'Kéo bả vai',
     cue: 'Treo thẳng tay, kéo hai bả vai xuống và ra sau để người nhích lên vài cm, giữ 1 giây rồi hạ. Không gập khuỷu.',
+    easier: 'Để mũi chân chạm ghế, chỉ nhích vai trong tầm làm được.',
+    mistake: 'Gập khuỷu để kéo người lên thay vì dùng bả vai.',
   },
   row: {
     name: 'Kéo xà thấp (Australian row)',
     cue: 'Xà ngang hông, người thẳng như tấm ván, gót chạm đất. Kéo ngực chạm xà, hạ chậm. Chân càng xa càng nặng.',
+    easier: 'Bước chân lại gần xà để người đứng dốc hơn, hoặc co gối.',
+    mistake: 'Để hông rơi xuống, chỉ kéo bằng tay.',
   },
   flex: {
     name: 'Giữ cằm trên xà',
     cue: 'Bước lên ghế để cằm vượt xà, rời chân khỏi ghế, siết lưng và tay giữ nguyên vị trí.',
+    easier: 'Để một chân chạm ghế, đỡ bớt sức nặng.',
+    mistake: 'Rướn cổ cho cằm qua xà trong khi vai nhô lên tai.',
   },
   neg: {
     name: 'Hạ chậm (negative)',
     cue: 'Bước ghế lên vị trí cằm trên xà, rời chân, hạ người thật chậm đến khi tay duỗi hết. Đếm thầm từng giây.',
+    easier: 'Hạ trong 2–3 giây, hoặc để một chân trên ghế đỡ bớt.',
+    mistake: 'Rơi nhanh ở nửa dưới. Không hạ chậm được nữa thì dừng hiệp.',
   },
   band: {
     name: 'Kéo xà có dây hỗ trợ',
     cue: 'Móc dây kháng lực lên xà, đặt đầu gối hoặc bàn chân vào dây. Kéo đến cằm qua xà. Không có dây thì nhảy kéo.',
+    easier: 'Dùng dây dày hơn, hoặc đứng cả hai chân vào dây.',
+    mistake: 'Nảy theo dây thay vì kéo bằng lưng.',
   },
   pull: {
     name: 'Pull-up toàn phần',
     cue: 'Từ treo thẳng tay, kéo đến cằm qua xà, không đung đưa. Mỗi hiệp làm số lần sạch tối đa, dừng khi bắt đầu sai tư thế.',
+    easier: 'Kéo một lần rồi hạ thật chậm, hoặc đổi sang kéo có dây.',
+    mistake: 'Đung đưa, đá chân lấy đà, không duỗi hết tay.',
   },
 };
 
@@ -80,6 +106,8 @@ export interface StageExercise {
 export interface Stage {
   name: string;
   weeks: string;
+  /** What to manage cleanly before moving on; none on the last stage. */
+  goals?: readonly string[];
   exercises: StageExercise[];
 }
 
@@ -87,6 +115,11 @@ export const STAGES: readonly Stage[] = [
   {
     name: 'Nền tảng',
     weeks: 'Tuần 1–2',
+    goals: [
+      'Treo xà 30 giây liên tục',
+      'Kéo bả vai 3×8, không gập khuỷu',
+      'Kéo xà thấp 3×8, ngực chạm xà',
+    ],
     exercises: [
       { key: 'hang', sets: 3, hold: 20, rest: 60 },
       { key: 'scap', sets: 3, reps: 8, rest: 60 },
@@ -97,6 +130,11 @@ export const STAGES: readonly Stage[] = [
   {
     name: 'Giữ và hạ',
     weeks: 'Tuần 3–4',
+    goals: [
+      'Giữ cằm trên xà 10 giây ở cả 3 hiệp',
+      'Hạ chậm đủ 5 giây ở cả 3×3 lần',
+      'Kéo xà thấp 3×10, người luôn thẳng',
+    ],
     exercises: [
       { key: 'hang', sets: 3, hold: 30, rest: 60 },
       { key: 'flex', sets: 3, hold: 10, rest: 90 },
@@ -108,6 +146,11 @@ export const STAGES: readonly Stage[] = [
   {
     name: 'Có hỗ trợ',
     weeks: 'Tuần 5–6',
+    goals: [
+      'Kéo có dây 3×6, cằm qua xà',
+      'Hạ chậm đủ 5 giây ở cả 3×4 lần',
+      'Giữ cằm trên xà 15 giây ở cả 3 hiệp',
+    ],
     exercises: [
       { key: 'scap', sets: 2, reps: 10, rest: 60 },
       { key: 'band', sets: 3, reps: 6, rest: 90 },
@@ -129,8 +172,45 @@ export const STAGES: readonly Stage[] = [
   },
 ];
 
-/** Completed sessions at a stage before the next unlocks (2 weeks × 3). */
+/** Completed sessions at a stage before the user is asked to check the goals (2 weeks × 3), at most one counted per day. */
 export const PULL_SESSIONS_TO_STAGE_UP = 6;
+
+/** Moves to the next stage are confirmed by the user against `Stage.goals`. */
+export function readyForNextStage(stage: number, sessions: number): boolean {
+  return stage < STAGES.length - 1 && sessions >= PULL_SESSIONS_TO_STAGE_UP;
+}
+
+export interface WarmupItem {
+  name: string;
+  seconds: number;
+  cue: string;
+}
+
+/** Timed warm-up played before the first set. */
+export const WARMUP: readonly WarmupItem[] = [
+  { name: 'Chạy nhẹ tại chỗ', seconds: 45, cue: 'Bước hoặc chạy nhẹ, vung tay thoải mái cho người nóng dần.' },
+  { name: 'Xoay vai', seconds: 30, cue: 'Dang tay xoay vòng tròn từ nhỏ đến lớn. Nửa thời gian đầu xoay tới, sau đó xoay lui.' },
+  { name: 'Xoay cổ tay', seconds: 30, cue: 'Đan hai tay xoay cổ tay hai chiều, rồi nắm mở bàn tay liên tục.' },
+  { name: 'Chống đẩy bả vai', seconds: 30, cue: 'Chống tay lên tường hoặc sàn, tay luôn thẳng. Khép hai bả vai lại rồi đẩy ra xa.' },
+  { name: 'Chống đẩy nhẹ', seconds: 45, cue: 'Chống tay lên tường hoặc chống gối, làm chậm và thoải mái. Chưa cần mỏi.' },
+];
+
+export const WARMUP_SECONDS = WARMUP.reduce((a, w) => a + w.seconds, 0);
+
+/** Placement check: the first "no" decides the starting stage. */
+export const PLACEMENT: readonly { question: string; stageIfNo: number }[] = [
+  { question: 'Bạn treo người trên xà được 30 giây liên tục không?', stageIfNo: 0 },
+  { question: 'Bạn kéo xà thấp (người nghiêng, gót chạm đất) được 3 hiệp × 8 lần không?', stageIfNo: 0 },
+  { question: 'Từ vị trí cằm trên xà, bạn hạ người chậm 5 giây được 3 lần liền không?', stageIfNo: 1 },
+  { question: 'Bạn kéo xà có dây hỗ trợ được 6 lần, cằm qua xà không?', stageIfNo: 2 },
+];
+
+/** Suggested stage for the answers so far; null while more are needed. */
+export function placementStage(answers: readonly boolean[]): number | null {
+  const no = answers.indexOf(false);
+  if (no >= 0) return PLACEMENT[no].stageIfNo;
+  return answers.length >= PLACEMENT.length ? STAGES.length - 1 : null;
+}
 
 export type PullStep =
   | { kind: 'work'; exercise: StageExercise; exerciseIndex: number; set: number }
@@ -152,6 +232,27 @@ export function buildPullSteps(stage: Stage): PullStep[] {
   return out;
 }
 
+/** Seconds between tapping "start hold" and the hold itself, to get on the bar or the floor. */
+export const HOLD_PREP_SECONDS = 5;
+/** Seconds added by one tap on "more rest". */
+export const EXTRA_REST_SECONDS = 15;
+
+/**
+ * Step to save so an interrupted session can continue: the set at or after
+ * `index` (a rest resumes at the set that follows it). Null when no set has
+ * been finished yet or the index is not part of this stage.
+ */
+export function resumePoint(stage: Stage, index: number): number | null {
+  const steps = buildPullSteps(stage);
+  const i = steps[index]?.kind === 'rest' ? index + 1 : index;
+  return i > 0 && steps[i]?.kind === 'work' ? i : null;
+}
+
+/** Sets still to do from step `index` on. */
+export function setsLeft(stage: Stage, index: number): number {
+  return buildPullSteps(stage).slice(index).filter((s) => s.kind === 'work').length;
+}
+
 export function formatDose(e: StageExercise): string {
   return e.hold ? `${e.sets}×${e.hold}s` : `${e.sets}×${e.reps}`;
 }
@@ -160,9 +261,9 @@ export function formatRest(seconds: number): string {
   return seconds >= 60 && seconds % 60 === 0 ? `${seconds / 60} phút` : `${seconds}s`;
 }
 
-/** Rough session length in minutes: work time estimate plus rests. */
+/** Rough session length in minutes: warm-up, work time estimate and rests. */
 export function stageMinutes(stage: Stage): number {
-  let s = 0;
+  let s = WARMUP_SECONDS;
   for (const step of buildPullSteps(stage)) {
     if (step.kind === 'rest') s += step.seconds;
     else s += step.exercise.hold ?? 30;

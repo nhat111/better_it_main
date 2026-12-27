@@ -376,3 +376,7 @@ a { color: inherit; text-decoration: none; }
 .trainer.working, .trainer.resting { gap: 10px; }
 .trainer.working .runner-title, .trainer.resting .runner-title { font-size: 1.45rem; }
 .runner-row .demo-md { width: min(100%, 240px, calc(var(--app-height, 100dvh) * 0.3)); }
+
+/* ---------- pull-up beginner help ---------- */
+.easier-btn { justify-self: center; padding: 10px 8px; }
+.goals { margin: 0; padding-left: 1.2em; }

@@ -6,7 +6,7 @@ import { SwitchNotice } from '../components/SwitchNotice';
 import { KEGEL_GUIDE } from '../content/guides';
 import { vi } from '../i18n/vi';
 import { dayKey } from '../lib/date';
-import { BREATHS, type KegelPart, isSqueeze, KEGEL_LEVELS, KEGEL_SESSIONS_TO_LEVEL_UP, kegelMinutes, kegelParts, phaseScale } from '../programs/kegel';
+import { BREATHS, type KegelPart, isSqueeze, KEGEL_LEVELS, KEGEL_DAYS_TO_LEVEL_UP, kegelMinutes, kegelParts, phaseScale } from '../programs/kegel';
 import { useKegelSession } from '../session/useKegelSession';
 import { completeKegel, getProgress, setProgress, update, useProgress } from '../storage/progress';
 
@@ -59,7 +59,8 @@ export function KegelPage() {
           viewing={viewIdx}
           onView={view}
           done={kegel.sessionsAtLevel}
-          need={KEGEL_SESSIONS_TO_LEVEL_UP}
+          need={KEGEL_DAYS_TO_LEVEL_UP}
+          unit={vi.roadmap.units.day}
           disabled={active}
         />
         <div className="row-between">
@@ -70,7 +71,7 @@ export function KegelPage() {
             </h1>
           </div>
           <span className={`chip ${previewing ? 'muted-chip' : 'warm'}`}>
-            {previewing ? vi.roadmap.preview : `${vi.roadmap.current} · ${vi.roadmap.sessions(kegel.sessionsAtLevel, KEGEL_SESSIONS_TO_LEVEL_UP)}`}
+            {previewing ? vi.roadmap.preview : `${vi.roadmap.current} · ${last ? vi.roadmap.sessionsMax(kegel.sessionsAtLevel, vi.roadmap.units.day) : vi.roadmap.sessions(kegel.sessionsAtLevel, KEGEL_DAYS_TO_LEVEL_UP, vi.roadmap.units.day)}`}
           </span>
         </div>
         <p className="posture">
@@ -105,15 +106,15 @@ export function KegelPage() {
         </div>
         {demoPart ? <KegelPartPreview key={demoPart} part={demoPart} /> : <p className="muted small">{vi.kegel.tapHint}</p>}
         {previewing ? (
-          <SwitchNotice what={vi.roadmap.levelName(viewIdx + 1)} done={kegel.sessionsAtLevel} onSwitch={switchLevel} onBack={() => view(kegel.level)} />
+          <SwitchNotice what={vi.roadmap.levelName(viewIdx + 1)} done={kegel.sessionsAtLevel} unit={vi.roadmap.units.day} onSwitch={switchLevel} onBack={() => view(kegel.level)} />
         ) : (
           <p className="muted small">
-            {last ? vi.kegel.noteMax(min) : vi.kegel.note(kegel.sessionsAtLevel, KEGEL_SESSIONS_TO_LEVEL_UP, kegel.level + 2, min)}
+            {last ? vi.kegel.noteMax(min) : vi.kegel.note(kegel.sessionsAtLevel, KEGEL_DAYS_TO_LEVEL_UP, kegel.level + 2, min)}
           </p>
         )}
       </section>
 
-      {!previewing && <section ref={trainerRef} className={`card trainer ${t && isSqueeze(t) ? 'squeeze' : ''}`} aria-live="polite">
+      {!previewing && <section ref={trainerRef} className={`card trainer ${t && isSqueeze(t) ? 'squeeze' : ''}`}>
         <div className="trainer-row">
           <div className="ring">
             <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -127,7 +128,7 @@ export function KegelPage() {
           </div>
           <KegelDiagram type={t ?? null} fraction={frac} part={s.phase?.part} />
         </div>
-        <p className="cue">
+        <p className="cue" aria-live="polite">
           {s.status === 'paused' ? (
             vi.kegel.paused
           ) : t ? (

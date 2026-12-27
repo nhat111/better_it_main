@@ -5,11 +5,12 @@ import { vi } from '../i18n/vi';
 import { activeDays, addDays, dayKey, streak } from '../lib/date';
 import { KEGEL_LEVELS, kegelMinutes } from '../programs/kegel';
 import { STAGES, stageMinutes } from '../programs/pullup';
-import { useProgress } from '../storage/progress';
+import { resumeIndex, useProgress } from '../storage/progress';
 import { useToday } from '../lib/useToday';
 
 export function HomePage() {
-  const { kegel, pull } = useProgress();
+  const progress = useProgress();
+  const { kegel, pull } = progress;
   const today = useToday();
   const key = dayKey(today);
   const level = KEGEL_LEVELS[kegel.level];
@@ -53,7 +54,7 @@ export function HomePage() {
           </span>
         </div>
         <p className="muted">{vi.home.pullToday(Boolean(pull.log[key]), Boolean(pull.log[dayKey(addDays(today, -1))]), pullWeek)}</p>
-        <span className="program-cta">{vi.home.pullCta} <Icon name="arrow" size={18} /></span>
+        <span className="program-cta">{resumeIndex(progress, key) !== null ? vi.pull.resume : vi.home.pullCta} <Icon name="arrow" size={18} /></span>
       </Link>
 
       <InstallHint />

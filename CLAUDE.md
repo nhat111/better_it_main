@@ -23,8 +23,14 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
   (lying → sitting → standing). Built by `buildKegelPhases`; ring size from `phaseScale`.
   `KegelDiagram` (trunk canister: diaphragm + pelvic-floor sling, driven by `diagramState`) shows
   live in the trainer and as looping part previews (`partPreview`) on the plan card.
+- Progression: a Kegel level needs 6 training days, a pull-up stage 6 sessions and then the user
+  confirms `Stage.goals` (never automatic); only the first session of a
+  day counts (`completeKegel` / `completePull`), every session is still logged.
 - Theme: `prefs.theme` auto/light/dark sets `data-theme` on <html> (`src/lib/theme.ts`).
-- `src/session/` `useKegelSession`, `usePullSession`
+- Pull-up beginners: `PLACEMENT` questions suggest a starting stage (`PlacementCheck`, until `pull.placed`),
+  `WARMUP` plays before the first set, each exercise has an `easier` version and a common `mistake`.
+- `src/session/` `useKegelSession` (auto-pauses when the page is hidden), `usePullSession` (5 s prep before
+  holds; each step reached is saved as `pull.draft` so today's session can be resumed)
 - `src/programs/demos.ts` + `src/components/ExerciseDemo.tsx` animated illustrated demos (one per
   pull-up exercise; keyframe poses in a 120×140 box, eased and looped; static under reduced motion).
   Worked muscles are tinted on the figure.

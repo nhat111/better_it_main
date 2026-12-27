@@ -90,6 +90,17 @@ export function useKegelSession(level: KegelLevel, onComplete: () => void) {
     setPos(null);
   }, [cleanup]);
 
+  // Animation frames stop while the page is hidden but the clock does not, so
+  // without this a locked phone would come back to a "finished" session.
+  useEffect(() => {
+    if (status !== 'running') return;
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') pause();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, [status, pause]);
+
   useEffect(() => cleanup, [cleanup]);
 
   return { phases, status, pos, phase: pos ? phases[pos.index] : null, start, pause, resume, stop };

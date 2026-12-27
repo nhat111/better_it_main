@@ -45,7 +45,7 @@ export const KEGEL_GUIDE: GuideItem[] = [
   {
     title: 'Lộ trình và kỳ vọng',
     paragraphs: [
-      'Tập 2–3 buổi mỗi ngày (từ cấp 6, buổi dài hơn nên 2 buổi là đủ). Đa số nghiên cứu ghi nhận cải thiện khả năng kiểm soát xuất tinh và độ cương sau khoảng 6–12 tuần tập đều. Đừng lên cấp quá nhanh: cơ mỏi sẽ siết sai.',
+      'Tập 2–3 buổi mỗi ngày (từ cấp 6, buổi dài hơn nên 2 buổi là đủ). Đa số nghiên cứu ghi nhận cải thiện khả năng kiểm soát xuất tinh và độ cương sau khoảng 6–12 tuần tập đều. Đừng lên cấp quá nhanh: cơ mỏi sẽ siết sai. Vì vậy mỗi cấp cần ít nhất 6 ngày tập; tập nhiều buổi trong một ngày vẫn chỉ tính là một ngày.',
     ],
   },
   {
@@ -87,7 +87,7 @@ export const PULL_GUIDE: GuideItem[] = [
     title: 'Lịch tập cho người mới',
     bullets: [
       '3 buổi mỗi tuần, nghỉ ít nhất 1 ngày giữa các buổi (ví dụ thứ 2, 4, 6). Cơ lưng và gân tay cần thời gian hồi phục.',
-      'Mỗi giai đoạn khoảng 2 tuần. Làm sạch hết số hiệp và số lần mới lên giai đoạn sau.',
+      'Mỗi giai đoạn khoảng 2 tuần, lâu hơn cũng bình thường. Sau 6 buổi, app đưa ra các mục cần đạt; làm sạch được hết mới lên giai đoạn sau.',
       'Kegel tập riêng mỗi ngày, kể cả ngày nghỉ xà. Không cần ghép Kegel vào lúc đang plank khi mới tập.',
     ],
   },

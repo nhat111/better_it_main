@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BREATH_IN, BREATH_OUT, BREATHS, buildKegelPhases, KEGEL_LEVELS, diagramState, kegelMinutes, kegelParts, partPreview, phaseAt, phaseScale, totalSeconds } from './kegel';
-import { buildPullSteps, formatDose, formatRest, STAGES } from './pullup';
+import { buildPullSteps, formatDose, formatRest, PLACEMENT, placementStage, STAGES } from './pullup';
 
 describe('kegel', () => {
   const level = KEGEL_LEVELS[0];
@@ -97,6 +97,19 @@ describe('pull-up', () => {
 
   it('every exercise has exactly one of reps or hold', () => {
     for (const stage of STAGES) for (const e of stage.exercises) expect(Boolean(e.reps) !== Boolean(e.hold)).toBe(true);
+  });
+
+  it('placement: the first "no" sets the stage, all "yes" gives the last one', () => {
+    expect(placementStage([])).toBeNull();
+    expect(placementStage([true, true])).toBeNull();
+    expect(placementStage([false])).toBe(0);
+    expect(placementStage([true, true, false])).toBe(1);
+    expect(placementStage([true, true, true, false])).toBe(2);
+    expect(placementStage(PLACEMENT.map(() => true))).toBe(3);
+  });
+
+  it('every stage but the last has goals to check', () => {
+    expect(STAGES.map((s) => Boolean(s.goals?.length))).toEqual([true, true, true, false]);
   });
 
   it('formats doses and rests', () => {
