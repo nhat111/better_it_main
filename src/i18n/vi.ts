@@ -28,6 +28,12 @@ export const vi = {
     pullCta: 'Tập xà đơn + plank',
     pullEyebrow: 'Xà đơn + cơ lõi',
     streak: (n: number) => `Chuỗi Kegel ${n} ngày`,
+    week: 'Tuần này',
+    weekdays: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+    weekLegend: 'K: Kegel · X: xà đơn · Viền đứt: nên tập xà',
+    dayLabel: (day: string, kegel: number, pull: boolean, next: boolean) =>
+      `${day}: ${kegel} buổi Kegel${pull ? ', có tập xà' : ''}${next ? ', nên tập xà' : ''}`,
+    nextPull: (day: string) => `Buổi xà tiếp theo nên vào ${day}.`,
     minutes: (m: number) => `~${m} phút`,
     disclaimer:
       'ManFit hỗ trợ luyện tập, không thay thế chẩn đoán y khoa. Đau vùng chậu, đau khớp hoặc rối loạn cương kéo dài: hãy gặp bác sĩ.',
@@ -119,6 +125,9 @@ export const vi = {
     showCue: 'Xem cách tập',
     easier: 'Cách nhẹ hơn',
     lowBar: 'Xà thấp',
+    myBar: 'Xà của bạn',
+    barHigh: 'Đủ cao',
+    barLow: 'Thấp, chạm chân',
     mistake: 'Lỗi hay gặp',
     readyTitle: (n: number) => `Sẵn sàng lên giai đoạn ${n}?`,
     readyHelp: 'Bạn đã tập đủ số buổi. Lên giai đoạn sau khi làm được hết các mục này:',

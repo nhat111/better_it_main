@@ -115,7 +115,7 @@ export function PullPage() {
       big = String(Math.ceil(s.remaining));
       unit = vi.pull.repOf(s.rep, setTarget(e));
     }
-    cue = s.mode === 'lowering' ? vi.pull.lowerCue : s.mode === 'climbing' ? vi.pull.climbCue : s.mode === 'holding' ? vi.pull.holdCue : easierAt === s.index ? <><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</> : <>{EXERCISES[e.key].cue}{EXERCISES[e.key].lowBar && <> <strong>{vi.pull.lowBar}:</strong> {EXERCISES[e.key].lowBar}</>}</>;
+    cue = s.mode === 'lowering' ? vi.pull.lowerCue : s.mode === 'climbing' ? vi.pull.climbCue : s.mode === 'holding' ? vi.pull.holdCue : easierAt === s.index ? <><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</> : <>{EXERCISES[e.key].cue}{pull.lowBar && EXERCISES[e.key].lowBar && <> <strong>{vi.pull.lowBar}:</strong> {EXERCISES[e.key].lowBar}</>}</>;
   } else if (result === 'done') {
     cue = (
       <>
@@ -166,6 +166,16 @@ export function PullPage() {
             {previewing ? vi.roadmap.preview : `${vi.roadmap.current} · ${last || ready ? vi.roadmap.sessionsMax(pull.sessionsAtStage, vi.roadmap.units.session) : vi.roadmap.sessions(pull.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP, vi.roadmap.units.session)}`}
           </span>
         </div>
+        <div className="row-between">
+          <span className="small">{vi.pull.myBar}</span>
+          <div className="segmented small" role="group" aria-label={vi.pull.myBar}>
+            {[false, true].map((low) => (
+              <button key={String(low)} type="button" aria-pressed={pull.lowBar === low} onClick={() => update((p) => ({ ...p, pull: { ...p.pull, lowBar: low } }))}>
+                {low ? vi.pull.barLow : vi.pull.barHigh}
+              </button>
+            ))}
+          </div>
+        </div>
         <ol className="exlist">
           {shown.exercises.map((e, i) => (
             <Fragment key={`${viewIdx}-${e.key}-${i}`}>
@@ -190,14 +200,14 @@ export function PullPage() {
               </button>
               {preview === i && (
                 <div className="expreview">
-                  <ExerciseDemo exercise={e.key} name={EXERCISES[e.key].name} size="sm" />
+                  <ExerciseDemo exercise={e.key} name={EXERCISES[e.key].name} lowBar={pull.lowBar} size="sm" />
                   <MuscleMap targets={EXERCISE_MUSCLES[e.key]} label={vi.muscles.mapLabel(EXERCISES[e.key].name)} />
                   <div className="expfull">
                     <MuscleChips targets={EXERCISE_MUSCLES[e.key]} />
                   </div>
                   <p className="muted small expcue">{EXERCISES[e.key].cue}</p>
                   {pull.results[e.key] && <p className="small expcue"><strong>{vi.pull.latest(shortDate(pull.results[e.key]!.at(-1)!.date))}:</strong> {vi.pull.setList(pull.results[e.key]!.at(-1)!.sets)} {e.hold ? vi.pull.seconds : vi.pull.reps}</p>}
-                  {EXERCISES[e.key].lowBar && <p className="small expcue"><strong>{vi.pull.lowBar}:</strong> {EXERCISES[e.key].lowBar}</p>}
+                  {pull.lowBar && EXERCISES[e.key].lowBar && <p className="small expcue"><strong>{vi.pull.lowBar}:</strong> {EXERCISES[e.key].lowBar}</p>}
                   <p className="small expcue"><strong>{vi.pull.mistake}:</strong> {EXERCISES[e.key].mistake}</p>
                   <p className="small expcue"><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</p>
                 </div>
@@ -236,6 +246,7 @@ export function PullPage() {
               key={step.kind === 'rest' ? `next-${step.next.key}` : step.exercise.key}
               exercise={step.kind === 'rest' ? step.next.key : step.exercise.key}
               name={EXERCISES[step.kind === 'rest' ? step.next.key : step.exercise.key].name}
+              lowBar={pull.lowBar}
             />
           )}
           <div className="runner-count">

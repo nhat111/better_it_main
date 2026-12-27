@@ -39,6 +39,22 @@ export function lastDays(today: Date, n: number): Date[] {
   return Array.from({ length: n }, (_, i) => addDays(today, i - n + 1));
 }
 
+/** Monday to Sunday of the week `today` is in. */
+export function weekOf(today: Date): Date[] {
+  const monday = addDays(today, -((today.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+/**
+ * First day from today on that suits a pull-up session: nothing that day or
+ * the day before, and at most 3 sessions in any 7 days with it included.
+ */
+export function nextPullDay(log: DayLog, today: Date): Date {
+  let d = today;
+  while (log[dayKey(d)] || log[dayKey(addDays(d, -1))] || activeDays(log, d, 7) >= 3) d = addDays(d, 1);
+  return d;
+}
+
 export function totalSessions(log: DayLog): number {
   return Object.values(log).reduce((a, b) => a + b, 0);
 }

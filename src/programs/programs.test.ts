@@ -152,6 +152,17 @@ describe('exercise demos', () => {
   });
 });
 
+describe('low bar demos', () => {
+  it('keep the feet above the floor and leave other exercises alone', async () => {
+    const { DEMOS, LOW_BAR_FLOOR_Y, lowBarDemo } = await import('./demos');
+    for (const d of Object.values(DEMOS)) {
+      const low = lowBarDemo(d);
+      if (d.view !== 'front') expect(low).toBe(d);
+      else for (const f of low.frames) expect(f.pose.foot[1]).toBeLessThan(LOW_BAR_FLOOR_Y - 3);
+    }
+  });
+});
+
 describe('muscles', () => {
   it('lists primary muscles for every exercise without overlap', async () => {
     const { EXERCISE_MUSCLES, MUSCLES } = await import('./muscles');

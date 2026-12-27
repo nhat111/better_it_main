@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeDays, streak } from '../lib/date';
+import { activeDays, dayKey, nextPullDay, streak, weekOf } from '../lib/date';
 import { bestSet, completeKegel, completePull, emptyProgress, fromLegacy, parseProgress, previousResult, recordSet, removeLastMaxTest, resumeIndex, savePullDraft, setPullStage } from './progress';
 
 describe('parseProgress', () => {
@@ -125,6 +125,23 @@ describe('set results', () => {
     expect(parseProgress(JSON.parse(JSON.stringify(p)))).toEqual(p);
     const junk = { row: [{ date: 'x', sets: [1] }, { date: day, sets: [] }, 5], nope: [{ date: day, sets: [1] }], hang: [{ date: day, sets: ['a', 3] }] };
     expect(parseProgress({ pull: { results: junk } }).pull.results).toEqual({ hang: [{ date: day, sets: [0, 3] }] });
+  });
+});
+
+describe('week plan', () => {
+  // 2026-10-05 is a Monday.
+  const oct = (d: number) => new Date(2026, 9, d);
+  const next = (log: Record<string, number>, d: number) => dayKey(nextPullDay(log, oct(d)));
+
+  it('weeks run Monday to Sunday', () => {
+    for (const d of [5, 8, 11]) expect(weekOf(oct(d)).map(dayKey).filter((_, i) => i % 6 === 0)).toEqual(['2026-10-05', '2026-10-11']);
+  });
+
+  it('suggests the next pull-up day with a rest day and 3 sessions a week', () => {
+    expect(next({}, 7)).toBe('2026-10-07');
+    expect(next({ '2026-10-07': 1 }, 7)).toBe('2026-10-09');
+    expect(next({ '2026-10-06': 1 }, 7)).toBe('2026-10-08');
+    expect(next({ '2026-10-05': 1, '2026-10-07': 1, '2026-10-09': 1 }, 9)).toBe('2026-10-12');
   });
 });
 

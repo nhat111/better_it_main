@@ -10,6 +10,8 @@ Miễn phí, không cần tài khoản, dữ liệu lưu trên máy, dùng đư�
   đếm hiệp, 5 giây chuẩn bị trước khi giữ, đếm ngược khi giữ và khi nghỉ (có thể nghỉ thêm), tập tiếp buổi dở trong ngày,
   câu hỏi chọn điểm bắt đầu, khởi động có đếm giờ, đếm nhịp cho bài hạ chậm, cách tập nhẹ hơn và lỗi hay gặp cho từng bài,
   giãn cơ có đếm giờ sau buổi tập, sau 6 buổi (tối đa 1 buổi mỗi ngày) thì tự kiểm tra các mục cần đạt để lên giai đoạn.
+- **Xà thấp**: chọn "Xà của bạn: Thấp" để hình minh họa và lời nhắc chuyển sang tập co gối.
+- **Hôm nay**: lịch tuần và gợi ý ngày tập xà tiếp theo.
 - **Tiến độ**: lịch 28 ngày, chuỗi ngày, kết quả từng hiệp của mỗi bài xà đơn, ghi số pull-up tối đa mỗi 2 tuần.
 - **Cài đặt**: bật/tắt âm báo và giọng đọc tiếng Việt (mặc định tắt), sao lưu / khôi phục dữ liệu ra file JSON, kiểm tra bản cập nhật.
 - PWA: cài lên màn hình chính (iPhone: Chia sẻ → Thêm vào MH chính), giữ màn hình sáng khi tập.

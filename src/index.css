@@ -392,3 +392,12 @@ a { color: inherit; text-decoration: none; }
 .trainer .row.center .btn:not(.btn-lg) { padding-inline: 12px; }
 .segmented button:disabled { opacity: .4; cursor: default; }
 .trainer.working .cue { font-size: .88rem; line-height: 1.45; max-width: 100%; }
+
+/* ---------- week strip (home) ---------- */
+.week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.week li { display: grid; justify-items: center; gap: 5px; padding: 6px 0 8px; border-radius: 10px; font-size: .72rem; font-weight: 600; color: var(--muted); }
+.week li.today { background: var(--bg); color: var(--fg); }
+.week i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: .72rem; border: 1.5px solid var(--line); color: var(--muted); }
+.week i.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.week i.on.bar { background: var(--warm); border-color: var(--warm); }
+.week i.plan { border: 1.5px dashed var(--warm); color: var(--warm); }
