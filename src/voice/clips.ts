@@ -1,9 +1,11 @@
 import clips from './clips.json';
 
-// Index of the pre-made voice clips: key of the text → length in seconds.
+// Index of the pre-made voice clips: voice → key of the text → length in seconds.
 // Written by `npm run tts`.
 
-const index: Record<string, number> = clips;
+export type VoiceName = 'female' | 'male';
+
+const index: Record<VoiceName, Record<string, number>> = clips;
 
 /** Silence between two lines of one cue. */
 export const CLIP_GAP = 0.35;
@@ -22,12 +24,12 @@ export function clipKey(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
 }
 
-export const clipUrl = (line: string) => `/audio/voice/${clipKey(line)}.mp3`;
+export const clipUrl = (line: string, voice: VoiceName) => `/audio/voice/${voice}/${clipKey(line)}.mp3`;
 
 /** Length of the clip for `line`; undefined when it has none. */
-export const clipSeconds = (line: string): number | undefined => index[clipKey(line)];
+export const clipSeconds = (line: string, voice: VoiceName): number | undefined => index[voice][clipKey(line)];
 
 /** How long a cue takes to say. A line without a clip is estimated from its syllables. */
-export function cueSeconds(lines: readonly string[]): number {
-  return lines.reduce((a, l) => a + (clipSeconds(l) ?? l.split(/\s+/).length / 2.5) + CLIP_GAP, 0);
+export function cueSeconds(lines: readonly string[], voice: VoiceName): number {
+  return lines.reduce((a, l) => a + (clipSeconds(l, voice) ?? l.split(/\s+/).length / 2.5) + CLIP_GAP, 0);
 }

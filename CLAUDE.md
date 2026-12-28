@@ -48,7 +48,7 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
 - Hands-free (`prefs.handsFree`, on by default): after one tap `usePullSession` runs warm-up, every set (holds timed,
   reps counted at `Exercise.pace`), rests and cool-down by itself. The next exercise is explained during the rest before it.
   Never add a step that needs a tap mid-session; every timer can be paused, and sets pause when the page is hidden.
-- Voice (`prefs.voice`, off by default): natural clips made ahead of time (Edge TTS, `public/audio/voice/<clipKey>.mp3`).
+- Voice (`prefs.voice`, off by default; `prefs.voiceName` female/male): natural clips made ahead of time (Edge TTS, `public/audio/voice/<voice>/<clipKey>.mp3`).
   Texts are in `vi.voice`, `EXERCISES[k].cue` and `WARMUP`/`COOLDOWN`; cues are built only in `src/voice/lines.ts`. After changing any of them
   run `npm run tts` (needs `pip install edge-tts` + ffmpeg) and commit the clips: a test fails while a line has none or
   a cue is longer than its slot. `src/lib/speech.ts` plays them, with the phone's voice as fallback. Beeps must stay sufficient on their own.
