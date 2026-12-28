@@ -167,4 +167,9 @@ describe('streaks', () => {
   it('counts active days in a window', () => {
     expect(activeDays({ '2026-10-10': 1, '2026-10-04': 1, '2026-10-03': 1 }, today, 7)).toBe(2);
   });
+  it('keeps a known voice and falls back to the female one', () => {
+    const name = (voiceName: unknown) => parseProgress({ version: 1, prefs: { voiceName } })?.prefs.voiceName;
+    expect(name('male')).toBe('male');
+    expect(name('robot')).toBe('female');
+  });
 });

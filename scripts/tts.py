@@ -21,7 +21,7 @@ from pathlib import Path
 import edge_tts
 import edge_tts.communicate as communicate
 
-VOICE = "vi-VN-HoaiMyNeural"
+VOICES = {"female": "vi-VN-HoaiMyNeural", "male": "vi-VN-NamMinhNeural"}
 RATE = "-12%"  # a little slower than normal speech, to follow while moving
 OUT = Path("public/audio/voice")
 INDEX = Path("src/voice/clips.json")
@@ -39,34 +39,35 @@ def seconds(f: Path) -> float:
     return round(float(out.stdout), 2)
 
 
-async def synth(sem: asyncio.Semaphore, key: str, text: str, failed: list) -> None:
+async def synth(sem: asyncio.Semaphore, name: str, key: str, text: str, failed: list) -> None:
     async with sem:
         with tempfile.TemporaryDirectory() as d:
             raw = Path(d) / "raw.mp3"
             for attempt in range(4):
                 try:
-                    await edge_tts.Communicate(text, VOICE, rate=RATE, proxy=PROXY).save(str(raw))
-                    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-af", FILTER, "-ac", "1", "-ar", "24000", "-b:a", "40k", str(OUT / f"{key}.mp3")], check=True)
+                    await edge_tts.Communicate(text, VOICES[name], rate=RATE, proxy=PROXY).save(str(raw))
+                    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-af", FILTER, "-ac", "1", "-ar", "24000", "-b:a", "40k", str(OUT / name / f"{key}.mp3")], check=True)
                     return
                 except Exception as e:  # network hiccups: retry with backoff
                     if attempt == 3:
                         failed.append(text)
-                        print(f"FAILED {text}: {e}", file=sys.stderr)
+                        print(f"FAILED {name} {text}: {e}", file=sys.stderr)
                     await asyncio.sleep(2**attempt)
 
 
 async def main() -> None:
     jobs = {j["key"]: j["text"] for j in json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))}
-    OUT.mkdir(parents=True, exist_ok=True)
-    for f in OUT.glob("*.mp3"):
-        if f.stem not in jobs:
-            f.unlink()
-    todo = {k: t for k, t in jobs.items() if not (OUT / f"{k}.mp3").exists()}
+    for name in VOICES:
+        (OUT / name).mkdir(parents=True, exist_ok=True)
+        for f in (OUT / name).glob("*.mp3"):
+            if f.stem not in jobs:
+                f.unlink()
+    todo = [(n, k, t) for n in VOICES for k, t in jobs.items() if not (OUT / n / f"{k}.mp3").exists()]
     print(f"{len(jobs)} lines, {len(todo)} clips to make")
     failed: list = []
     sem = asyncio.Semaphore(8)
-    await asyncio.gather(*(synth(sem, k, t, failed) for k, t in todo.items()))
-    INDEX.write_text(json.dumps({f.stem: seconds(f) for f in sorted(OUT.glob("*.mp3"))}, indent=0) + "\n", encoding="utf-8")
+    await asyncio.gather(*(synth(sem, n, k, t, failed) for n, k, t in todo))
+    INDEX.write_text(json.dumps({n: {f.stem: seconds(f) for f in sorted((OUT / n).glob("*.mp3"))} for n in VOICES}, indent=0) + "\n", encoding="utf-8")
     if failed:
         sys.exit(f"{len(failed)} clips failed")
 

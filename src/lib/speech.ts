@@ -11,6 +11,7 @@ import { duckMusic } from './music';
 
 const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
 /** Short words like "Siết" have to land on the beat, so they stay decoded. */
+/** By URL, so each voice has its own. */
 const shortClips = new Map<string, AudioBuffer>();
 const SHORT_SECONDS = 2;
 
@@ -18,13 +19,16 @@ let cueId = 0;
 let current: { gain: GainNode; sources: AudioBufferSourceNode[] } | null = null;
 
 export const voiceOn = () => getProgress().prefs.voice;
+const voiceName = () => getProgress().prefs.voiceName;
 
 async function clip(line: string): Promise<AudioBuffer> {
-  const known = shortClips.get(line);
+  const voice = voiceName();
+  const url = clipUrl(line, voice);
+  const known = shortClips.get(url);
   if (known) return known;
-  if (clipSeconds(line) === undefined) throw new Error('no clip');
-  const buffer = await loadAudio(clipUrl(line));
-  if (buffer.duration < SHORT_SECONDS) shortClips.set(line, buffer);
+  if (clipSeconds(line, voice) === undefined) throw new Error('no clip');
+  const buffer = await loadAudio(url);
+  if (buffer.duration < SHORT_SECONDS) shortClips.set(url, buffer);
   return buffer;
 }
 
@@ -85,9 +89,10 @@ export function stopSpeaking(): void {
 export async function prepareVoice(): Promise<void> {
   if (!voiceOn()) return;
   const lines = allLines();
+  const voice = voiceName();
   // Short clips first: they are needed on time.
-  lines.sort((a, b) => (clipSeconds(a) ?? 0) - (clipSeconds(b) ?? 0));
-  for (let i = 0; i < lines.length; i += 6) {
-    await Promise.all(lines.slice(i, i + 6).map((l) => ((clipSeconds(l) ?? SHORT_SECONDS) < SHORT_SECONDS ? clip(l) : fetch(clipUrl(l))).catch(() => undefined)));
+  lines.sort((a, b) => (clipSeconds(a, voice) ?? 0) - (clipSeconds(b, voice) ?? 0));
+  for (let i = 0; i < lines.length && voice === voiceName(); i += 6) {
+    await Promise.all(lines.slice(i, i + 6).map((l) => ((clipSeconds(l, voice) ?? SHORT_SECONDS) < SHORT_SECONDS ? clip(l) : fetch(clipUrl(l, voice))).catch(() => undefined)));
   }
 }

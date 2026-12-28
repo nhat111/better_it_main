@@ -177,7 +177,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
   /** `intro`: nothing was explained during a rest before this set, so read it out first. */
   const goTo = useCallback(
     (i: number, intro = false) => {
-      const { prefs: { handsFree }, pull: { lowBar } } = getProgress();
+      const { prefs: { handsFree, voiceName }, pull: { lowBar } } = getProgress();
       if (i >= steps.length) {
         clear();
         setIndex(0);
@@ -215,7 +215,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
       setMode('ready');
       const cue = pullCue.set(step.exercise, step.set, intro, lowBar);
       speak(...cue);
-      if (handsFree) countdown(voiceOn() ? Math.ceil(cueSeconds(cue)) + 1 : READ_SECONDS, () => startSet(i));
+      if (handsFree) countdown(voiceOn() ? Math.ceil(cueSeconds(cue, voiceName)) + 1 : READ_SECONDS, () => startSet(i));
       else setRemaining(step.exercise.hold ?? 0);
     },
     [steps, countdown, startSet],

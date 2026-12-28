@@ -1,3 +1,4 @@
+import type { VoiceName } from '../voice/clips';
 import { useSyncExternalStore } from 'react';
 import type { DayLog } from '../lib/date';
 import { KEGEL_LEVELS, KEGEL_DAYS_TO_LEVEL_UP } from '../programs/kegel';
@@ -40,7 +41,7 @@ export interface Progress {
   /** `lowBar`: the bar is so low that the feet reach the floor. `placed`: the starting-stage check was answered or skipped. */
   pull: { lowBar: boolean; placed: boolean; stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null; results: ExerciseResults };
   /** `handsFree`: pull-up sets start, count and end on their own. */
-  prefs: { sound: boolean; voice: boolean; music: boolean; handsFree: boolean; installHintDismissed: boolean; theme: Theme };
+  prefs: { sound: boolean; voice: boolean; voiceName: VoiceName; music: boolean; handsFree: boolean; installHintDismissed: boolean; theme: Theme };
 }
 
 export function emptyProgress(): Progress {
@@ -48,7 +49,7 @@ export function emptyProgress(): Progress {
     version: 1,
     kegel: { level: 0, sessionsAtLevel: 0, log: {} },
     pull: { lowBar: false, placed: false, stage: 0, sessionsAtStage: 0, log: {}, maxTests: [], draft: null, results: {} },
-    prefs: { sound: true, voice: false, music: true, handsFree: true, installHintDismissed: false, theme: 'auto' },
+    prefs: { sound: true, voice: false, voiceName: 'female', music: true, handsFree: true, installHintDismissed: false, theme: 'auto' },
   };
 }
 
@@ -117,6 +118,7 @@ export function parseProgress(raw: unknown): Progress {
   if (isObj(raw.prefs)) {
     p.prefs.sound = raw.prefs.sound !== false;
     p.prefs.voice = raw.prefs.voice === true;
+    if (raw.prefs.voiceName === 'male') p.prefs.voiceName = 'male';
     p.prefs.music = raw.prefs.music !== false;
     p.prefs.handsFree = raw.prefs.handsFree !== false;
     p.prefs.installHintDismissed = raw.prefs.installHintDismissed === true;
