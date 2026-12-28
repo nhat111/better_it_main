@@ -9,7 +9,7 @@ import { Guide } from '../components/Guide';
 import { PlacementCheck } from '../components/PlacementCheck';
 import { Roadmap } from '../components/Roadmap';
 import { SwitchNotice } from '../components/SwitchNotice';
-import { VoiceToggle } from '../components/VoiceToggle';
+import { AudioToggles } from '../components/AudioToggles';
 import { PULL_GUIDE } from '../content/guides';
 import { vi } from '../i18n/vi';
 import { dayKey, shortDate } from '../lib/date';
@@ -242,7 +242,7 @@ export function PullPage() {
             <p className="muted small">{vi.pull.kit.join(' · ')}</p>
           </div>
         )}
-        {!previewing && <VoiceToggle />}
+        {!previewing && <AudioToggles />}
         <div className="row-between">
           <span>{vi.pull.myBar}</span>
           <div className="segmented" role="group" aria-label={vi.pull.myBar}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BREAK_SECONDS, BREATH_IN, BREATH_OUT, BREATHS, buildKegelPhases, KEGEL_LEVELS, diagramState, kegelMinutes, kegelParts, partPreview, phaseAt, phaseScale, PREP_SECONDS, totalSeconds } from './kegel';
-import { buildPullSteps, countedReps, EXERCISES, formatDose, formatRest, PLACEMENT, placementStage, setTarget, speechSeconds, spokenName, STAGES } from './pullup';
+import { buildPullSteps, countedReps, EXERCISES, formatDose, formatRest, PLACEMENT, placementStage, setTarget, STAGES } from './pullup';
 
 describe('kegel', () => {
   const level = KEGEL_LEVELS[0];
@@ -118,10 +118,6 @@ describe('pull-up', () => {
     expect(setTarget({ key: 'pull', sets: 1, reps: '1–2', rest: 0 })).toBe(1);
   });
 
-  it('spoken names drop the English gloss', () => {
-    expect(spokenName({ key: 'neg', sets: 1, reps: 3, rest: 0 })).toBe('Hạ chậm');
-    for (const stage of STAGES) for (const e of stage.exercises) expect(spokenName(e)).not.toMatch(/[()]/);
-  });
 
   it('formats doses and rests', () => {
     expect(formatDose(STAGES[0].exercises[0])).toBe('3×20s');
@@ -197,16 +193,5 @@ describe('hands-free pull-up sets', () => {
   });
   it('has a pace for every exercise counted in plain reps', () => {
     for (const e of STAGES.flatMap((st) => st.exercises)) if (!e.hold && !e.tempo) expect(EXERCISES[e.key].pace).toBeGreaterThan(0);
-  });
-  it('fits the next exercise\'s instructions into the rest before it', () => {
-    for (const stage of STAGES) {
-      const steps = buildPullSteps(stage);
-      steps.forEach((s, i) => {
-        if (s.kind !== 'rest' || steps[i + 1].exerciseIndex === s.exerciseIndex) return;
-        const { cue, lowBar } = EXERCISES[s.next.key];
-        // 16 words of framing; the "10 seconds left" cue would cut in after that.
-        expect(speechSeconds(`${cue} ${lowBar ?? ''}`) + 7).toBeLessThanOrEqual(s.seconds - 10);
-      });
-    }
   });
 });

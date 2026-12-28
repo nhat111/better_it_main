@@ -280,19 +280,9 @@ export function setsLeft(stage: Stage, index: number): number {
   return buildPullSteps(stage).slice(index).filter((s) => s.kind === 'work').length;
 }
 
-/** Exercise name without its English gloss, for the spoken cues. */
-export function spokenName(e: StageExercise): string {
-  return EXERCISES[e.key].name.replace(/\s*\(.*?\)/g, '');
-}
-
 /** Reps the app counts in a set; the high end of a range like "1–2". */
 export function countedReps(e: StageExercise): number {
   return typeof e.reps === 'number' ? e.reps : Number(e.reps?.split('–').at(-1) ?? 0);
-}
-
-/** Seconds needed to say `text` slowly in Vietnamese (one syllable per word). */
-export function speechSeconds(text: string): number {
-  return Math.ceil(text.split(/\s+/).filter(Boolean).length / 2.5);
 }
 
 /** Planned reps or seconds of one set; the low end of a range like "1–2". */

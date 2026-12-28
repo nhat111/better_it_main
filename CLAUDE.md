@@ -48,8 +48,12 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
 - Hands-free (`prefs.handsFree`, on by default): after one tap `usePullSession` runs warm-up, every set (holds timed,
   reps counted at `Exercise.pace`), rests and cool-down by itself. The next exercise is explained during the rest before it.
   Never add a step that needs a tap mid-session; every timer can be paused, and sets pause when the page is hidden.
-- `src/lib/speech.ts` opt-in spoken cues (`prefs.voice`, off by default) with the phone's Vietnamese voice;
-  texts in `vi.voice`. Beeps must stay sufficient on their own.
+- Voice (`prefs.voice`, off by default): natural clips made ahead of time (Edge TTS, `public/audio/voice/<clipKey>.mp3`).
+  Texts are in `vi.voice`, `EXERCISES[k].cue` and `WARMUP`/`COOLDOWN`; cues are built only in `src/voice/lines.ts`. After changing any of them
+  run `npm run tts` (needs `pip install edge-tts` + ffmpeg) and commit the clips: a test fails while a line has none or
+  a cue is longer than its slot. `src/lib/speech.ts` plays them, with the phone's voice as fallback. Beeps must stay sufficient on their own.
+- Music (`prefs.music`, on by default): `src/lib/music.ts` loops `calm` (Kegel, stretches) or `beat` (pull-ups), lower while the
+  voice speaks. Original tracks rendered by `scripts/make_music.py`. `/audio/` is cached on first use, not precached.
 - `src/lib/device.ts` beep, vibrate, screen wake lock
 - `sw/sw.js` service worker template; `vite.config.ts` injects precache list + version
 - `scripts/make_icons.py` renders `public/icons/*`

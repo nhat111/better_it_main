@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { beep, sessionActive, TONE, vibrate } from '../lib/device';
+import { beep, endSession, startSession, TONE, vibrate } from '../lib/device';
 import { speak, stopSpeaking } from '../lib/speech';
+import { playMusic, stopMusic } from '../lib/music';
+import { kegelCue } from '../voice/lines';
 import { vi } from '../i18n/vi';
 import { buildKegelPhases, isSqueeze, phaseAt, type KegelLevel, type KegelPhaseType, type PhasePosition } from '../programs/kegel';
 
@@ -34,7 +36,7 @@ export function useKegelSession(level: KegelLevel, onComplete: () => void) {
 
   const cleanup = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
-    sessionActive(false);
+    endSession();
   }, []);
 
   const frameRef = useRef<(now: number) => void>(() => undefined);
@@ -47,7 +49,7 @@ export function useKegelSession(level: KegelLevel, onComplete: () => void) {
         setPos(null);
         beep(TONE.done, 0.3);
         vibrate([80, 60, 80]);
-        speak(vi.kegel.done);
+        speak(vi.voice.kegelDone);
         completeRef.current();
         return;
       }
@@ -56,13 +58,7 @@ export function useKegelSession(level: KegelLevel, onComplete: () => void) {
         const t = phases[p.index].type;
         const tone = PHASE_TONE[t];
         if (tone) beep(tone);
-        // One-second flicks are too fast to say; the beeps carry the rhythm.
-        const next = phases[p.index + 1]?.part;
-        const first = phases[p.index].rep === 1 && t in vi.voice.kegelFirst;
-        if (t === 'prep') speak(vi.voice.kegelPrep(vi.kegel.posture[level.posture]));
-        else if (t === 'break' && next) speak(`${vi.voice.nextPart(vi.kegel.partNames[next])}. ${vi.voice.kegelPart[next]}`);
-        else if (first) speak(vi.voice.kegelFirst[t as keyof typeof vi.voice.kegelFirst]);
-        else if (t !== 'flick' && t !== 'flickRelax') speak(vi.kegel.phase[t]);
+        speak(...kegelCue(phases[p.index], phases[p.index + 1], level));
         if (isSqueeze(t)) vibrate(40);
       }
       setPos(p);
@@ -78,7 +74,7 @@ export function useKegelSession(level: KegelLevel, onComplete: () => void) {
     lastIndexRef.current = -1;
     startRef.current = performance.now();
     setStatus('running');
-    sessionActive(true);
+    startSession('calm');
     rafRef.current = requestAnimationFrame(frame);
   }, [frame]);
 
@@ -86,11 +82,13 @@ export function useKegelSession(level: KegelLevel, onComplete: () => void) {
     pausedAtRef.current = performance.now();
     cancelAnimationFrame(rafRef.current);
     stopSpeaking();
+    stopMusic();
     setStatus('paused');
   }, []);
 
   const resume = useCallback(() => {
     startRef.current += performance.now() - pausedAtRef.current;
+    void playMusic('calm');
     setStatus('running');
     rafRef.current = requestAnimationFrame(frame);
   }, [frame]);

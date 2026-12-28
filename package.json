@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "check": "npm run lint && npm test && npm run build",
+    "tts": "node scripts/tts-jobs.mjs > tts-jobs.json && python3 scripts/tts.py tts-jobs.json",
     "preview": "vite preview",
     "icons": "python3 scripts/make_icons.py"
   },

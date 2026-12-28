@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { beep, sessionActive, TONE, vibrate } from '../lib/device';
+import { beep, endSession, startSession, TONE, vibrate } from '../lib/device';
 import { speak, stopSpeaking, voiceOn } from '../lib/speech';
+import { playMusic, stopMusic } from '../lib/music';
+import { cueSeconds } from '../voice/clips';
+import { pullCue } from '../voice/lines';
 import { vi } from '../i18n/vi';
 import { getProgress } from '../storage/progress';
-import { buildPullSteps, CLIMB_SECONDS, COOLDOWN, countedReps, EXERCISES, EXTRA_REST_SECONDS, HOLD_PREP_SECONDS, setTarget, speechSeconds, spokenName, type Stage, type StageExercise, WARMUP } from '../programs/pullup';
+import { buildPullSteps, CLIMB_SECONDS, COOLDOWN, countedReps, EXERCISES, EXTRA_REST_SECONDS, HOLD_PREP_SECONDS, setTarget, type Stage, type StageExercise, WARMUP } from '../programs/pullup';
 
 /**
  * idle     – not started
@@ -23,12 +26,6 @@ export type PullMode = 'idle' | 'warmup' | 'cooldown' | 'ready' | 'preparing' | 
 const LONG_COUNT = 20;
 /** Hands-free without a voice: time to read the first instructions on screen. */
 const READ_SECONDS = 12;
-
-const spokenDose = (e: StageExercise) => (e.hold ? `${e.hold} ${vi.pull.seconds}` : `${e.reps} ${vi.pull.reps}`);
-const spokenCue = (e: StageExercise) => {
-  const { cue, lowBar } = EXERCISES[e.key];
-  return getProgress().pull.lowBar && lowBar ? `${cue} ${vi.pull.lowBar}, ${lowBar}` : cue;
-};
 
 interface Handlers {
   onComplete: () => void;
@@ -91,6 +88,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
     window.clearInterval(timerRef.current);
     pausedAtRef.current = performance.now();
     stopSpeaking();
+    stopMusic();
     setPaused(true);
   }, []);
 
@@ -98,9 +96,10 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
     if (!tickRef.current) return;
     endRef.current += performance.now() - pausedAtRef.current;
     timerRef.current = window.setInterval(tickRef.current, 100);
+    void playMusic(mode === 'cooldown' ? 'calm' : 'beat');
     speak(vi.voice.resume);
     setPaused(false);
-  }, []);
+  }, [mode]);
 
   const goToRef = useRef<(i: number, intro?: boolean) => void>(() => undefined);
 
@@ -148,7 +147,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
         beep(TONE.done, 0.2);
         vibrate(80);
         setMode('climbing');
-        speak(vi.pull.climbing);
+        speak(vi.voice.climb);
         countdown(CLIMB_SECONDS, () => lower(r + 1, seconds));
       }, { tickAll: true });
     };
@@ -156,7 +155,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
       const reps = countedReps(exercise);
       setRep(r);
       setMode('counting');
-      speak(r === reps && r > 2 ? vi.voice.lastRep(r) : String(r));
+      speak(...pullCue.rep(r, reps));
       go();
       countdown(EXERCISES[exercise.key].pace ?? 4, () => {
         if (r >= reps) end(setTarget(exercise));
@@ -165,7 +164,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
     };
 
     setMode('preparing');
-    speak(vi.voice.prepareSet(step.set));
+    speak(...pullCue.prepare(step.set));
     countdown(HOLD_PREP_SECONDS, () => {
       if (hold) holdOn(hold);
       else if (tempo) lower(1, tempo);
@@ -178,7 +177,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
   /** `intro`: nothing was explained during a rest before this set, so read it out first. */
   const goTo = useCallback(
     (i: number, intro = false) => {
-      const { handsFree } = getProgress().prefs;
+      const { prefs: { handsFree }, pull: { lowBar } } = getProgress();
       if (i >= steps.length) {
         clear();
         setIndex(0);
@@ -186,12 +185,13 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
         vibrate([80, 60, 80]);
         handlersRef.current.onComplete();
         if (handsFree) {
-          warmToRef.current('cooldown', 0, vi.pull.done);
+          void playMusic('calm');
+          warmToRef.current('cooldown', 0, vi.voice.pullDone);
           return;
         }
-        sessionActive(false);
+        endSession();
         setMode('idle');
-        speak(vi.pull.done);
+        speak(vi.voice.pullDone);
         return;
       }
       setIndex(i);
@@ -199,14 +199,13 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
       const step = steps[i];
       if (step.kind === 'rest') {
         setMode('resting');
-        const name = spokenName(step.next);
         const isNew = steps[i + 1]?.exerciseIndex !== step.exerciseIndex;
-        speak(isNew ? vi.voice.nextExercise(step.seconds, name, step.next.sets, spokenDose(step.next), spokenCue(step.next)) : vi.voice.rest(step.seconds));
+        speak(...pullCue.rest(step, isNew, lowBar));
         countdown(step.seconds, () => {
           beep(TONE.squeeze);
           vibrate(60);
           goToRef.current(i + 1);
-        }, { at: step.seconds >= LONG_COUNT ? { left: 10, run: () => speak(vi.voice.tenLeft(name)) } : undefined });
+        }, { at: step.seconds >= LONG_COUNT ? { left: 10, run: () => speak(...pullCue.tenLeft(step.next)) } : undefined });
         return;
       }
       if (handsFree && !intro) {
@@ -214,9 +213,9 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
         return;
       }
       setMode('ready');
-      const text = vi.voice.set(step.set, spokenName(step.exercise), step.exercise.hold, step.exercise.reps) + (intro ? `. ${spokenCue(step.exercise)}` : '');
-      speak(text);
-      if (handsFree) countdown(voiceOn() ? speechSeconds(text) + 2 : READ_SECONDS, () => startSet(i));
+      const cue = pullCue.set(step.exercise, step.set, intro, lowBar);
+      speak(...cue);
+      if (handsFree) countdown(voiceOn() ? Math.ceil(cueSeconds(cue)) + 1 : READ_SECONDS, () => startSet(i));
       else setRemaining(step.exercise.hold ?? 0);
     },
     [steps, countdown, startSet],
@@ -226,7 +225,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
   }, [goTo]);
 
   const warmTo = useCallback(
-    (kind: 'warmup' | 'cooldown', i: number, before = '') => {
+    (kind: 'warmup' | 'cooldown', i: number, before?: string) => {
       const list = kind === 'warmup' ? WARMUP : COOLDOWN;
       if (i >= list.length) {
         clear();
@@ -234,17 +233,17 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
           goTo(0, true);
           return;
         }
-        sessionActive(false);
+        endSession();
         setMode('idle');
         beep(TONE.done, 0.3);
-        speak(vi.pull.stretched);
+        speak(vi.voice.stretched);
         handlersRef.current.onStretched();
         return;
       }
-      const { name, cue, seconds, half } = list[i];
+      const { seconds, half } = list[i];
       setMode(kind);
       setWarmIndex(i);
-      speak(`${before} ${name}. ${cue}`.trim());
+      speak(...(before ? [before] : []), ...pullCue.move(list[i]));
       countdown(seconds, () => {
         beep(TONE.squeeze);
         vibrate(60);
@@ -259,13 +258,13 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
 
   /** Starts with the warm-up, or continues at step `from` without it. */
   const begin = useCallback((from: number | null = null) => {
-    sessionActive(true);
+    startSession('beat');
     if (from === null) warmTo('warmup', 0);
     else goTo(from, true);
   }, [goTo, warmTo]);
 
   const stretch = useCallback(() => {
-    sessionActive(true);
+    startSession('calm');
     warmTo('cooldown', 0);
   }, [warmTo]);
 
@@ -318,7 +317,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
   const stop = useCallback(() => {
     clear();
     setPaused(false);
-    sessionActive(false);
+    endSession();
     setMode('idle');
     setIndex(0);
   }, []);
@@ -336,7 +335,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
 
   useEffect(() => () => {
     clear();
-    sessionActive(false);
+    endSession();
   }, []);
 
   const timed = mode === 'warmup' ? WARMUP : mode === 'cooldown' ? COOLDOWN : null;

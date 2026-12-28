@@ -40,7 +40,7 @@ export interface Progress {
   /** `lowBar`: the bar is so low that the feet reach the floor. `placed`: the starting-stage check was answered or skipped. */
   pull: { lowBar: boolean; placed: boolean; stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null; results: ExerciseResults };
   /** `handsFree`: pull-up sets start, count and end on their own. */
-  prefs: { sound: boolean; voice: boolean; handsFree: boolean; installHintDismissed: boolean; theme: Theme };
+  prefs: { sound: boolean; voice: boolean; music: boolean; handsFree: boolean; installHintDismissed: boolean; theme: Theme };
 }
 
 export function emptyProgress(): Progress {
@@ -48,7 +48,7 @@ export function emptyProgress(): Progress {
     version: 1,
     kegel: { level: 0, sessionsAtLevel: 0, log: {} },
     pull: { lowBar: false, placed: false, stage: 0, sessionsAtStage: 0, log: {}, maxTests: [], draft: null, results: {} },
-    prefs: { sound: true, voice: false, handsFree: true, installHintDismissed: false, theme: 'auto' },
+    prefs: { sound: true, voice: false, music: true, handsFree: true, installHintDismissed: false, theme: 'auto' },
   };
 }
 
@@ -117,6 +117,7 @@ export function parseProgress(raw: unknown): Progress {
   if (isObj(raw.prefs)) {
     p.prefs.sound = raw.prefs.sound !== false;
     p.prefs.voice = raw.prefs.voice === true;
+    p.prefs.music = raw.prefs.music !== false;
     p.prefs.handsFree = raw.prefs.handsFree !== false;
     p.prefs.installHintDismissed = raw.prefs.installHintDismissed === true;
     if (raw.prefs.theme === 'light' || raw.prefs.theme === 'dark') p.prefs.theme = raw.prefs.theme;
