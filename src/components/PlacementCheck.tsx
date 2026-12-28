@@ -10,13 +10,13 @@ export function PlacementCheck({ onPick, onSkip }: { onPick: (stage: number) => 
   const answer = (a: boolean) => setAnswers((prev) => [...prev, a]);
 
   return (
-    <section className="card" aria-labelledby="place-h">
+    <section className="card placement" aria-labelledby="place-h">
       <div className="eyebrow">{stage === null ? t.eyebrow(answers.length + 1, PLACEMENT.length) : t.resultEyebrow}</div>
       <div aria-live="polite" className="stack-xs">
-        <h2 id="place-h" className="h2">{stage === null ? PLACEMENT[answers.length].question : vi.pull.stage(stage + 1, STAGES[stage].name)}</h2>
+        <h2 id="place-h" className="h2">{stage === null ? PLACEMENT[answers.length].question : `${stage + 1}. ${STAGES[stage].name}`}</h2>
         <p className="muted small">{stage === null ? t.help : t.resultHelp}</p>
       </div>
-      <div className="row">
+      <div className="row answers">
         {stage === null ? (
           <>
             <button type="button" className="btn" onClick={() => answer(true)}>{t.yes}</button>

@@ -63,7 +63,6 @@ export function SettingsPage() {
             ))}
           </div>
         </div>
-        <p className="muted small">{vi.settings.themeHelp}</p>
         <div className="row-between">
           <span>{vi.settings.sound}</span>
           <div className="segmented" role="group" aria-label={vi.settings.sound}>
@@ -78,7 +77,7 @@ export function SettingsPage() {
             <button aria-pressed={!prefs.voice || !hasVoice} onClick={() => setVoice(false)}>{vi.settings.soundOff}</button>
           </div>
         </div>
-        <p className="muted small">{hasVoice ? vi.settings.voiceHelp : vi.settings.voiceMissing}</p>
+        {(prefs.voice || !hasVoice) && <p className="muted small">{hasVoice ? vi.settings.voiceHelp : vi.settings.voiceMissing}</p>}
       </section>
 
       <section className="card stack">

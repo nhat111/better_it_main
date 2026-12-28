@@ -176,18 +176,21 @@ function SideFigure({ p, t, prone }: { p: Pose; t: MuscleTargets; prone?: boolea
   );
 }
 
-/** Looping animation of one exercise with the worked muscles tinted. */
-export function ExerciseDemo({ exercise, name, lowBar = false, size = 'md' }: { exercise: ExerciseKey; name: string; lowBar?: boolean; size?: 'sm' | 'md' }) {
-  const [still] = useState(reducedMotion);
+/** Looping animation of one exercise with the worked muscles tinted. `thumb` is a still, uncaptioned, decorative picture; `scene` loops without a caption. */
+export function ExerciseDemo({ exercise, name, lowBar = false, size = 'md' }: { exercise: ExerciseKey; name: string; lowBar?: boolean; size?: 'thumb' | 'scene' | 'sm' | 'md' }) {
+  const [reduced] = useState(reducedMotion);
+  const still = reduced || size === 'thumb';
+  const bare = size === 'thumb' || size === 'scene';
   const demo = useMemo(() => (lowBar ? lowBarDemo(DEMOS[exercise]) : DEMOS[exercise]), [exercise, lowBar]);
   const targets = EXERCISE_MUSCLES[exercise];
   const ms = useClock(!still);
   const last = demo.frames[demo.frames.length - 1];
-  const { pose, label } = still ? { pose: last.pose, label: last.label } : poseAt(demo, ms);
+  const lowering = size === 'thumb' && exercise === 'neg';
+  const { pose, label } = lowering ? demo.frames[1] : still ? { pose: last.pose, label: last.label } : poseAt(demo, ms);
 
   return (
     <figure className={`demo demo-${size}`}>
-      <svg viewBox={demo.view === 'floor' ? '10 61 100 117' : '0 0 120 140'} role="img" aria-label={`Minh họa: ${name}`}>
+      <svg viewBox={demo.view === 'floor' ? '10 61 100 117' : size === 'thumb' ? (demo.view === 'front' ? '17 -1 86 92' : '6 56 104 111') : '0 0 120 140'} {...(bare ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `Minh họa: ${name}` })}>
         {demo.view === 'front' ? (
           <>
             <path className="d-frame" d={`M14 140 V${HIGH_BAR_Y - 10} H106 V140`} />
@@ -212,8 +215,9 @@ export function ExerciseDemo({ exercise, name, lowBar = false, size = 'md' }: { 
             <circle cx={pose.hand[0]} cy={pose.hand[1]} r="4.8" className="d-skin d-outline" />
           </>
         )}
+        {lowering && <path className="d-cue" d="M92 50 V76 M85 69 L92 76 L99 69" />}
       </svg>
-      <figcaption>{label}</figcaption>
+      {!bare && <figcaption>{label}</figcaption>}
     </figure>
   );
 }

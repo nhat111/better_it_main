@@ -65,11 +65,45 @@ export const KEGEL_GUIDE: GuideItem[] = [
 
 export const PULL_GUIDE: GuideItem[] = [
   {
-    title: 'Kéo xà tập những nhóm cơ nào?',
-    paragraphs: [
-      'Kéo xà là bài kéo thân người lên, chủ yếu do cơ lưng và tay đảm nhận. Trên hình minh họa, cơ chính tô màu đậm, cơ phụ tô màu nhạt.',
+    title: 'Tư thế đúng',
+    bullets: [
+      'Nắm xà rộng hơn vai một chút, lòng bàn tay hướng ra trước. Ngón cái vòng quanh xà.',
+      'Mỗi lần kéo bắt đầu bằng việc kéo bả vai xuống, rồi mới gập khuỷu tay.',
+      'Siết bụng và mông, hai chân khép, hạn chế đung đưa.',
+      'Kéo lên thở ra, hạ xuống hít vào. Hạ hết tay mỗi lần.',
     ],
-    bullets: Object.values(MUSCLES).map((m) => `${m.name} (${m.latin}): ${m.role}`),
+  },
+  {
+    title: 'An toàn',
+    paragraphs: [
+      'Kiểm tra xà gắn chắc trước mỗi buổi. Dừng nếu đau nhói ở vai, khuỷu hay cổ tay; mỏi cơ là bình thường, đau khớp thì không. Người thừa cân nhiều nên ưu tiên kéo xà thấp và giảm cân song song.',
+    ],
+  },
+  {
+    title: 'Lịch tập cho người mới',
+    bullets: [
+      '3 buổi mỗi tuần, nghỉ ít nhất 1 ngày giữa các buổi (ví dụ thứ 2, 4, 6). Cơ lưng và gân tay cần thời gian hồi phục.',
+      'Mỗi giai đoạn khoảng 2 tuần, lâu hơn cũng bình thường. Sau 6 buổi, app đưa ra các mục cần đạt; làm sạch được hết mới lên giai đoạn sau.',
+      'Kegel tập riêng mỗi ngày, kể cả ngày nghỉ xà. Không cần ghép Kegel vào lúc đang plank khi mới tập.',
+    ],
+  },
+  {
+    title: 'Xà thấp, chân chạm đất thì tập sao?',
+    paragraphs: ['Vẫn tập được đủ lộ trình. Khi treo, co gối và đưa cẳng chân ra sau để toàn bộ sức nặng dồn lên tay.'],
+    bullets: [
+      'Siết nhẹ bụng và mông, hai đầu gối khép lại. Không võng lưng, không đung đưa.',
+      'Chưa treo nổi cả người: để mũi chân chạm nhẹ sàn đỡ bớt, rồi giảm dần từ hai chân, một chân đến nhấc hẳn.',
+      'Hạ chậm và pull-up: giữ gối co suốt lần tập, không nhún chân đẩy người lên.',
+      'Co gối mà gối vẫn chạm sàn: đưa gối ra trước, nâng đùi lên ngang hông. Cách này nặng bụng hơn nên lúc đầu giữ ngắn thôi.',
+      'Chọn "Xà của bạn: Thấp" ở trang này để hình minh họa và lời nhắc đổi theo.',
+      'Xong hiệp, đặt chân xuống trước rồi mới buông tay.',
+    ],
+  },
+  {
+    title: 'Không có dây hỗ trợ hay xà thấp?',
+    paragraphs: [
+      'Thay kéo xà thấp bằng kéo người dưới gầm bàn chắc chắn. Thay kéo có dây hỗ trợ bằng nhảy kéo (jumping pull-up): đứng ghế, nhảy nhẹ để lên, rồi hạ thật chậm.',
+    ],
   },
   {
     title: 'Plank cuối buổi giúp gì?',
@@ -84,44 +118,10 @@ export const PULL_GUIDE: GuideItem[] = [
     ],
   },
   {
-    title: 'Lịch tập cho người mới',
-    bullets: [
-      '3 buổi mỗi tuần, nghỉ ít nhất 1 ngày giữa các buổi (ví dụ thứ 2, 4, 6). Cơ lưng và gân tay cần thời gian hồi phục.',
-      'Mỗi giai đoạn khoảng 2 tuần, lâu hơn cũng bình thường. Sau 6 buổi, app đưa ra các mục cần đạt; làm sạch được hết mới lên giai đoạn sau.',
-      'Kegel tập riêng mỗi ngày, kể cả ngày nghỉ xà. Không cần ghép Kegel vào lúc đang plank khi mới tập.',
-    ],
-  },
-  {
-    title: 'Tư thế đúng',
-    bullets: [
-      'Nắm xà rộng hơn vai một chút, lòng bàn tay hướng ra trước. Ngón cái vòng quanh xà.',
-      'Mỗi lần kéo bắt đầu bằng việc kéo bả vai xuống, rồi mới gập khuỷu tay.',
-      'Siết bụng và mông, hai chân khép, hạn chế đung đưa.',
-      'Kéo lên thở ra, hạ xuống hít vào. Hạ hết tay mỗi lần.',
-    ],
-  },
-  {
-    title: 'Xà thấp, chân chạm đất thì tập sao?',
-    paragraphs: ['Vẫn tập được đủ lộ trình. Khi treo, co gối và đưa cẳng chân ra sau để toàn bộ sức nặng dồn lên tay.'],
-    bullets: [
-      'Siết nhẹ bụng và mông, hai đầu gối khép lại. Không võng lưng, không đung đưa.',
-      'Chưa treo nổi cả người: để mũi chân chạm nhẹ sàn đỡ bớt, rồi giảm dần từ hai chân, một chân đến nhấc hẳn.',
-      'Hạ chậm và pull-up: giữ gối co suốt lần tập, không nhún chân đẩy người lên.',
-      'Co gối mà gối vẫn chạm sàn: đưa gối ra trước, nâng đùi lên ngang hông. Cách này nặng bụng hơn nên lúc đầu giữ ngắn thôi.',
-      'Chọn "Xà của bạn: Thấp" ở đầu trang để hình minh họa và lời nhắc đổi theo.',
-      'Xong hiệp, đặt chân xuống trước rồi mới buông tay.',
-    ],
-  },
-  {
-    title: 'Không có dây hỗ trợ hay xà thấp?',
+    title: 'Kéo xà tập những nhóm cơ nào?',
     paragraphs: [
-      'Thay kéo xà thấp bằng kéo người dưới gầm bàn chắc chắn. Thay kéo có dây hỗ trợ bằng nhảy kéo (jumping pull-up): đứng ghế, nhảy nhẹ để lên, rồi hạ thật chậm.',
+      'Kéo xà là bài kéo thân người lên, chủ yếu do cơ lưng và tay đảm nhận. Trên hình minh họa, cơ chính tô màu đậm, cơ phụ tô màu nhạt.',
     ],
-  },
-  {
-    title: 'An toàn',
-    paragraphs: [
-      'Kiểm tra xà gắn chắc trước mỗi buổi. Dừng nếu đau nhói ở vai, khuỷu hay cổ tay; mỏi cơ là bình thường, đau khớp thì không. Người thừa cân nhiều nên ưu tiên kéo xà thấp và giảm cân song song.',
-    ],
+    bullets: Object.values(MUSCLES).map((m) => `${m.name} (${m.latin}): ${m.role}`),
   },
 ];
