@@ -1,6 +1,6 @@
 import { vi } from '../i18n/vi';
 import { buildKegelPhases, KEGEL_LEVELS, type KegelLevel, type KegelPhase } from '../programs/kegel';
-import { buildPullSteps, COOLDOWN, countedReps, EXERCISES, type PullStep, setTarget, STAGES, type StageExercise, WARMUP, type WarmupItem } from '../programs/pullup';
+import { buildPullSteps, COOLDOWN, countedReps, EXERCISES, type PullStep, setTarget, PROGRAMS, type StageExercise, WARMUP, type WarmupItem } from '../programs/pullup';
 
 // Every cue the app can say, as lines (one clip each). Sessions must build
 // their cues here, so `allLines` can list what needs a clip.
@@ -22,6 +22,7 @@ export const pullCue = {
   rest: (step: Extract<PullStep, { kind: 'rest' }>, isNew: boolean, lowBar: boolean) =>
     isNew ? [v.rest(step.seconds), v.next(EXERCISES[step.next.key].name, step.next.sets, dose(step.next)), ...howTo(step.next, lowBar)] : [v.rest(step.seconds)],
   tenLeft: (e: StageExercise) => [v.tenLeft, v.getReady(EXERCISES[e.key].name)],
+  climb: (e: StageExercise) => [EXERCISES[e.key].parallel ? v.climbDip : v.climb],
   move: (m: WarmupItem) => [`${m.name}.`, m.cue],
 };
 
@@ -37,10 +38,10 @@ export function kegelCue(phase: KegelPhase, next: KegelPhase | undefined, level:
 
 /** Every line that can be spoken, without repeats. */
 export function allLines(): string[] {
-  const out = new Set<string>([v.sample, v.hold, v.holdTenLeft, v.climb, v.resume, v.half.side, v.half.direction, v.pullDone, v.stretched, v.kegelDone]);
+  const out = new Set<string>([v.sample, v.hold, v.holdTenLeft, v.climb, v.climbDip, v.resume, v.half.side, v.half.direction, v.pullDone, v.stretched, v.kegelDone]);
   const add = (lines: string[]) => lines.forEach((l) => out.add(l));
   for (const m of [...WARMUP, ...COOLDOWN]) add(pullCue.move(m));
-  for (const stage of STAGES) {
+  for (const stage of Object.values(PROGRAMS).flat()) {
     const steps = buildPullSteps(stage);
     for (const s of steps) {
       if (s.kind === 'rest') {

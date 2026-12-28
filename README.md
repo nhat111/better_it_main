@@ -1,4 +1,4 @@
-# ManFit · Kegel và xà đơn
+# ManFit · Kegel, xà đơn và xà kép
 
 PWA luyện tập cho quý ông: đồng hồ Kegel 8 cấp độ và lộ trình xà đơn 8 tuần cho người mới.
 Miễn phí, không cần tài khoản, dữ liệu lưu trên máy, dùng được offline sau lần mở đầu tiên.
@@ -10,6 +10,7 @@ Miễn phí, không cần tài khoản, dữ liệu lưu trên máy, dùng đư�
   đếm hiệp, 5 giây chuẩn bị trước khi giữ, đếm ngược khi giữ và khi nghỉ (có thể nghỉ thêm), tập tiếp buổi dở trong ngày,
   câu hỏi chọn điểm bắt đầu, khởi động có đếm giờ, đếm nhịp cho bài hạ chậm, cách tập nhẹ hơn và lỗi hay gặp cho từng bài,
   giãn cơ có đếm giờ sau buổi tập, sau 6 buổi (tối đa 1 buổi mỗi ngày) thì tự kiểm tra các mục cần đạt để lên giai đoạn.
+- **Xà kép (beginner)**: 4 giai đoạn riêng (chống vững → hạ chậm → có dây hỗ trợ → hít xà kép đầu tiên), cùng cách tập rảnh tay.
 - **Xà thấp**: chọn "Xà của bạn: Thấp" để hình minh họa và lời nhắc chuyển sang tập co gối.
 - **Hôm nay**: lịch tuần và gợi ý ngày tập xà tiếp theo.
 - **Tiến độ**: lịch 28 ngày, chuỗi ngày, kết quả từng hiệp của mỗi bài xà đơn, ghi số pull-up tối đa mỗi 2 tuần.

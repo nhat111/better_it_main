@@ -196,6 +196,8 @@ a { color: inherit; text-decoration: none; }
 /* ---------- home: one colour per program (teal = Kegel, amber = pull-ups) ---------- */
 .program { position: relative; overflow: hidden; min-height: 176px; border-radius: 24px; display: grid; grid-template-columns: minmax(0, 1fr) 44%; }
 .program-kegel { background: var(--accent-soft); --ink: var(--accent); }
+.bar-switch { width: 100%; }
+.bar-switch button { flex: 1; min-height: 42px; }
 .program-pull { background: var(--warm-soft); --ink: var(--warm-ink); }
 .program-text { padding: 18px 0 18px 18px; display: grid; align-content: start; gap: 4px; }
 .program-name { font-weight: 600; color: var(--ink); }
@@ -381,6 +383,9 @@ a { color: inherit; text-decoration: none; }
 .d-frame { fill: none; stroke: var(--line); stroke-width: 3; stroke-linejoin: round; }
 .d-bar { stroke: var(--bar); stroke-width: 4.5; stroke-linecap: round; }
 .d-floor { stroke: var(--line); stroke-width: 2.5; }
+.d-tower { stroke-width: 5; stroke-linecap: round; }
+.d-pad { fill: var(--bar); }
+.d-box { fill: var(--line); }
 .d-post { stroke: var(--bar); stroke-width: 3; }
 .d-skin { fill: var(--skin); }
 .d-outline { stroke: var(--skin-edge); stroke-width: 1.2; }

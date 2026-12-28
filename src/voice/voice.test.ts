@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildKegelPhases, KEGEL_LEVELS } from '../programs/kegel';
-import { buildPullSteps, COOLDOWN, EXERCISES, STAGES, WARMUP } from '../programs/pullup';
+import { buildPullSteps, COOLDOWN, EXERCISES, PROGRAMS, WARMUP } from '../programs/pullup';
 import { vi } from '../i18n/vi';
 import { clipKey, clipSeconds, cueSeconds } from './clips';
 import { allLines, kegelCue, pullCue } from './lines';
@@ -13,7 +13,7 @@ describe.each(['female', 'male'] as const)('voice clips: %s', (voice) => {
     expect(clipKey('안녕하세요')).toHaveLength(14);
   });
   it('explains the next exercise before the "10 seconds left" cue', () => {
-    for (const stage of STAGES) {
+    for (const stage of Object.values(PROGRAMS).flat()) {
       const steps = buildPullSteps(stage);
       steps.forEach((s, i) => {
         if (s.kind !== 'rest') return;
@@ -37,7 +37,7 @@ describe.each(['female', 'male'] as const)('voice clips: %s', (voice) => {
     }
   });
   it('counts reps within their pace', () => {
-    for (const e of STAGES.flatMap((st) => st.exercises)) {
+    for (const e of Object.values(PROGRAMS).flat().flatMap((st) => st.exercises)) {
       const { pace } = EXERCISES[e.key];
       if (pace) for (let r = 1; r <= 10; r++) expect(cueSeconds(pullCue.rep(r, 10), voice)).toBeLessThan(pace);
       if (e.tempo) expect(cueSeconds([vi.voice.lower(1)], voice)).toBeLessThan(e.tempo);

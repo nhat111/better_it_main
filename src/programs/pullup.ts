@@ -1,4 +1,7 @@
+import { DIP_EXERCISES, DIP_STAGES, type DipKey } from './dips';
+
 export type ExerciseKey =
+  | DipKey
   | 'hang' | 'scap' | 'row' | 'flex' | 'neg' | 'band' | 'pull'
   // Core finishers
   | 'plankKnee' | 'plank' | 'sidePlank' | 'hollow';
@@ -14,6 +17,8 @@ export interface Exercise {
   mistake: string;
   /** Seconds per rep when the app counts the set. */
   pace?: number;
+  /** Done on parallel bars. */
+  parallel?: boolean;
   /** Core finisher done at the end of the session. */
   core?: boolean;
 }
@@ -22,6 +27,7 @@ const BREATH = 'Thở đều, không nín thở, không rặn.';
 const PELVIC = 'Thở ra thì siết nhẹ cơ sàn chậu như khi tập Kegel, hít vào thì thả.';
 
 export const EXERCISES: Record<ExerciseKey, Exercise> = {
+  ...DIP_EXERCISES,
   plankKnee: {
     name: 'Plank chống gối',
     core: true,
@@ -186,12 +192,16 @@ export const STAGES: readonly Stage[] = [
   },
 ];
 
+/** The bar programs: pull-ups and parallel-bar dips. Each has its own stage and log. */
+export type ProgramKey = 'pull' | 'dip';
+export const PROGRAMS: Record<ProgramKey, readonly Stage[]> = { pull: STAGES, dip: DIP_STAGES };
+
 /** Completed sessions at a stage before the user is asked to check the goals (2 weeks × 3), at most one counted per day. */
 export const PULL_SESSIONS_TO_STAGE_UP = 6;
 
 /** Moves to the next stage are confirmed by the user against `Stage.goals`. */
-export function readyForNextStage(stage: number, sessions: number): boolean {
-  return stage < STAGES.length - 1 && sessions >= PULL_SESSIONS_TO_STAGE_UP;
+export function readyForNextStage(stage: number, sessions: number, program: ProgramKey = 'pull'): boolean {
+  return stage < PROGRAMS[program].length - 1 && sessions >= PULL_SESSIONS_TO_STAGE_UP;
 }
 
 export interface WarmupItem {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { LastSetStepper } from '../components/LastSetStepper';
 import { ExerciseDemo } from '../components/ExerciseDemo';
 import { MuscleChips } from '../components/MuscleChips';
@@ -10,26 +11,31 @@ import { PlacementCheck } from '../components/PlacementCheck';
 import { Roadmap } from '../components/Roadmap';
 import { SwitchNotice } from '../components/SwitchNotice';
 import { AudioToggles } from '../components/AudioToggles';
-import { PULL_GUIDE } from '../content/guides';
+import { DIP_GUIDE, PULL_GUIDE } from '../content/guides';
 import { vi } from '../i18n/vi';
 import { dayKey, shortDate } from '../lib/date';
 import { useToday } from '../lib/useToday';
-import { EXERCISES, EXTRA_REST_SECONDS, formatDose, formatRest, PULL_SESSIONS_TO_STAGE_UP, readyForNextStage, setsLeft, setTarget, STAGES, stageMinutes, countedReps, type StageExercise } from '../programs/pullup';
+import { EXERCISES, EXTRA_REST_SECONDS, formatDose, formatRest, PULL_SESSIONS_TO_STAGE_UP, readyForNextStage, setsLeft, setTarget, stageMinutes, countedReps, type ProgramKey, PROGRAMS, type StageExercise } from '../programs/pullup';
 import { usePullSession } from '../session/usePullSession';
 import { completePull, getProgress, previousResult, recordSet, resumeIndex, savePullDraft, setProgress, setPullStage, update, useProgress } from '../storage/progress';
 
 const doseText = (e: StageExercise) => (e.hold ? `${e.hold} ${vi.pull.seconds}` : `${e.reps} ${vi.pull.reps}`);
 
-export function PullPage() {
+/** The trainer page of a bar program: pull-ups or parallel-bar dips. */
+export function PullPage({ program }: { program: ProgramKey }) {
+  const navigate = useNavigate();
+  const stages = PROGRAMS[program];
+  const isDip = program === 'dip';
   const progress = useProgress();
   const { pull, prefs } = progress;
+  const plan = progress[program];
   const today = dayKey(useToday());
-  const resumeAt = resumeIndex(progress, today);
+  const resumeAt = resumeIndex(progress, today, program);
   const [viewing, setViewing] = useState<number | null>(null);
-  const viewIdx = viewing ?? pull.stage;
-  const previewing = viewIdx !== pull.stage;
-  const stage = STAGES[pull.stage];
-  const shown = STAGES[viewIdx];
+  const viewIdx = viewing ?? plan.stage;
+  const previewing = viewIdx !== plan.stage;
+  const stage = stages[plan.stage];
+  const shown = stages[viewIdx];
   const [result, setResult] = useState<'done' | 'stretched' | 'stopped' | null>(null);
   /** Step whose easier version is shown. */
   const [easierAt, setEasierAt] = useState<number | null>(null);
@@ -38,16 +44,16 @@ export function PullPage() {
   const saveSet = (e: StageExercise, set: number, value: number) => update((p) => recordSet(p, dayKey(new Date()), e.key, set, value));
   const s = usePullSession(stage, {
     onComplete: () => {
-      const { next } = completePull(getProgress(), dayKey(new Date()));
+      const { next } = completePull(getProgress(), dayKey(new Date()), program);
       setProgress(next);
       setResult('done');
     },
     onStretched: () => setResult('stretched'),
-    onStep: (index) => update((p) => savePullDraft(p, dayKey(new Date()), index)),
+    onStep: (index) => update((p) => savePullDraft(p, dayKey(new Date()), index, program)),
     onSet: saveSet,
   });
 
-  const extraToday = (pull.log[today] ?? 0) > 1;
+  const extraToday = (plan.log[today] ?? 0) > 1;
   const begin = (from: number | null) => {
     setResult(null);
     setPreview(null);
@@ -60,18 +66,18 @@ export function PullPage() {
     document.querySelector('.content')?.scrollTo(0, 0);
   }, [active]);
   const goToStage = (i: number) => {
-    update((p) => setPullStage(p, i));
+    update((p) => setPullStage(p, i, program));
     setResult(null);
     setViewing(null);
     setPreview(null);
   };
   const view = (i: number) => {
-    setViewing(i === pull.stage ? null : i);
+    setViewing(i === plan.stage ? null : i);
     setPreview(null);
   };
-  const isNew = !pull.placed && pull.stage === 0 && Object.keys(pull.log).length === 0;
-  const ready = readyForNextStage(pull.stage, pull.sessionsAtStage);
-  const last = pull.stage === STAGES.length - 1;
+  const isNew = !isDip && !pull.placed && plan.stage === 0 && Object.keys(plan.log).length === 0;
+  const ready = readyForNextStage(plan.stage, plan.sessionsAtStage, program);
+  const last = plan.stage === stages.length - 1;
   const step = s.step;
   // While resting after a set of reps, the count can be corrected.
   const before = step?.kind === 'rest' ? s.steps[s.index - 1] : undefined;
@@ -79,6 +85,8 @@ export function PullPage() {
   const lastValue = lastSet ? (pull.results[lastSet.exercise.key]?.at(-1)?.sets[lastSet.set - 1] ?? setTarget(lastSet.exercise)) : 0;
   const previous = step?.kind === 'work' ? previousResult(progress, step.exercise.key, today) : null;
   const counting = s.mode === 'counting' || s.mode === 'lowering' || s.mode === 'climbing';
+
+  const tempoText = isDip ? vi.dip : vi.pull;
 
   let eyebrow = '';
   let title = '';
@@ -117,11 +125,11 @@ export function PullPage() {
       big = String(s.rep);
       unit = vi.pull.ofReps(countedReps(e));
     } else if (counting) {
-      eyebrow = s.mode === 'lowering' ? vi.pull.lowering : vi.pull.climbing;
+      eyebrow = s.mode === 'lowering' ? vi.pull.lowering : tempoText.climbing;
       big = String(Math.ceil(s.remaining));
       unit = vi.pull.repOf(s.rep, setTarget(e));
     }
-    cue = s.mode === 'lowering' ? vi.pull.lowerCue : s.mode === 'climbing' ? vi.pull.climbCue : s.mode === 'holding' ? vi.pull.holdCue : s.mode === 'counting' ? vi.pull.countCue : easierAt === s.index ? <><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</> : <>{EXERCISES[e.key].cue}{pull.lowBar && EXERCISES[e.key].lowBar && <> <strong>{vi.pull.lowBar}:</strong> {EXERCISES[e.key].lowBar}</>}</>;
+    cue = s.mode === 'lowering' ? tempoText.lowerCue : s.mode === 'climbing' ? tempoText.climbCue : s.mode === 'holding' ? vi.pull.holdCue : s.mode === 'counting' ? vi.pull.countCue : easierAt === s.index ? <><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</> : <>{EXERCISES[e.key].cue}{pull.lowBar && EXERCISES[e.key].lowBar && <> <strong>{vi.pull.lowBar}:</strong> {EXERCISES[e.key].lowBar}</>}</>;
   }
 
   if (s.paused) cue = vi.kegel.paused;
@@ -188,6 +196,10 @@ export function PullPage() {
 
   return (
     <div className="page">
+      <div className="segmented bar-switch" role="group" aria-label={vi.nav.bars}>
+        <button type="button" aria-pressed={!isDip} onClick={() => navigate('/xa-don', { replace: true })}>{vi.nav.pull}</button>
+        <button type="button" aria-pressed={isDip} onClick={() => navigate('/xa-kep', { replace: true })}>{vi.nav.dip}</button>
+      </div>
       {isNew && (
         <PlacementCheck onPick={goToStage} onSkip={() => update((p) => ({ ...p, pull: { ...p.pull, placed: true } }))} />
       )}
@@ -197,33 +209,33 @@ export function PullPage() {
           <p className="muted">{shown.weeks} · {vi.home.minutes(stageMinutes(shown))}</p>
         </div>
         <span className={`chip ${previewing ? 'muted-chip' : 'warm'}`}>
-          {previewing ? vi.roadmap.preview : last || ready ? vi.roadmap.sessionsMax(pull.sessionsAtStage, vi.roadmap.units.session) : vi.roadmap.sessions(pull.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP, vi.roadmap.units.session)}
+          {previewing ? vi.roadmap.preview : last || ready ? vi.roadmap.sessionsMax(plan.sessionsAtStage, vi.roadmap.units.session) : vi.roadmap.sessions(plan.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP, vi.roadmap.units.session)}
         </span>
       </header>
       <Roadmap
-        label={vi.roadmap.pullLabel}
-        items={STAGES.map((st) => st.name)}
-        current={pull.stage}
+        label={isDip ? vi.dip.roadmapLabel : vi.roadmap.pullLabel}
+        items={stages.map((st) => st.name)}
+        current={plan.stage}
         viewing={viewIdx}
         onView={view}
-        done={pull.sessionsAtStage}
+        done={plan.sessionsAtStage}
         need={PULL_SESSIONS_TO_STAGE_UP}
         unit={vi.roadmap.units.session}
       />
 
       {!previewing && ready && (
         <section className="card">
-          <h2 className="h2">{vi.pull.readyTitle(pull.stage + 2)}</h2>
+          <h2 className="h2">{vi.pull.readyTitle(plan.stage + 2)}</h2>
           <p className="small">{vi.pull.readyHelp}</p>
           <ul className="goals">{stage.goals?.map((g) => <li key={g}><Icon name="check" size={18} />{g}</li>)}</ul>
-          <button type="button" className="btn" onClick={() => goToStage(pull.stage + 1)}>{vi.pull.readyYes(pull.stage + 2)}</button>
+          <button type="button" className="btn" onClick={() => goToStage(plan.stage + 1)}>{vi.pull.readyYes(plan.stage + 2)}</button>
           <p className="muted small">{vi.pull.readyNo}</p>
         </section>
       )}
 
       <section className="card">
         {previewing ? (
-          <SwitchNotice what={vi.roadmap.stageName(viewIdx + 1)} done={pull.sessionsAtStage} unit={vi.roadmap.units.session} onSwitch={() => goToStage(viewIdx)} onBack={() => view(pull.stage)} />
+          <SwitchNotice what={vi.roadmap.stageName(viewIdx + 1)} done={plan.sessionsAtStage} unit={vi.roadmap.units.session} onSwitch={() => goToStage(viewIdx)} onBack={() => view(plan.stage)} />
         ) : (
           <div className="stack-xs center-text">
             <div role="status" className="status">
@@ -239,20 +251,22 @@ export function PullPage() {
               </button>
             )}
             {resumeAt !== null && <button type="button" className="link-btn" onClick={() => begin(null)}>{vi.pull.restart}</button>}
-            <p className="muted small">{vi.pull.kit.join(' · ')}</p>
+            <p className="muted small">{(isDip ? vi.dip : vi.pull).kit.join(' · ')}</p>
           </div>
         )}
         {!previewing && <AudioToggles />}
-        <div className="row-between">
-          <span>{vi.pull.myBar}</span>
-          <div className="segmented" role="group" aria-label={vi.pull.myBar}>
-            {[false, true].map((low) => (
-              <button key={String(low)} type="button" aria-pressed={pull.lowBar === low} onClick={() => update((p) => ({ ...p, pull: { ...p.pull, lowBar: low } }))}>
-                {low ? vi.pull.barLow : vi.pull.barHigh}
-              </button>
-            ))}
+        {!isDip && (
+          <div className="row-between">
+            <span>{vi.pull.myBar}</span>
+            <div className="segmented" role="group" aria-label={vi.pull.myBar}>
+              {[false, true].map((low) => (
+                <button key={String(low)} type="button" aria-pressed={pull.lowBar === low} onClick={() => update((p) => ({ ...p, pull: { ...p.pull, lowBar: low } }))}>
+                  {low ? vi.pull.barLow : vi.pull.barHigh}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         <ol className="exlist">
           {shown.exercises.map((e, i) => (
             <li key={`${viewIdx}-${e.key}-${i}`}>
@@ -280,10 +294,10 @@ export function PullPage() {
             </li>
           ))}
         </ol>
-        {last && !previewing && <p className="muted small">{vi.pull.noteMax}</p>}
+        {last && !previewing && <p className="muted small">{(isDip ? vi.dip : vi.pull).noteMax}</p>}
       </section>
 
-      <Guide items={PULL_GUIDE} />
+      <Guide items={isDip ? DIP_GUIDE : PULL_GUIDE} />
     </div>
   );
 }

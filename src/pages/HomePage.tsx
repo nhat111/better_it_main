@@ -5,28 +5,28 @@ import { Icon } from '../components/Icon';
 import { InstallHint } from '../components/InstallHint';
 import { PostureIcon } from '../components/KegelDiagram';
 import { vi } from '../i18n/vi';
-import { activeDays, dayKey, nextPullDay, streak, weekOf } from '../lib/date';
+import { activeDays, dayKey, mergeLogs, nextPullDay, streak, weekOf } from '../lib/date';
 import { KEGEL_LEVELS, kegelMinutes } from '../programs/kegel';
-import { type ExerciseKey, STAGES, stageMinutes } from '../programs/pullup';
-import { resumeIndex, useProgress } from '../storage/progress';
+import { type ExerciseKey, type ProgramKey, PROGRAMS, stageMinutes } from '../programs/pullup';
+import { type Progress, resumeIndex, useProgress } from '../storage/progress';
 import { useToday } from '../lib/useToday';
 
 /** The exercise shown on the home card for each stage. */
-const STAGE_SCENE: readonly ExerciseKey[] = ['scap', 'neg', 'band', 'pull'];
+const STAGE_SCENE: Record<ProgramKey, readonly ExerciseKey[]> = { pull: ['scap', 'neg', 'band', 'pull'], dip: ['dipFoot', 'dipNeg', 'dipBand', 'dip'] };
 
 export function HomePage() {
   const progress = useProgress();
-  const { kegel, pull } = progress;
+  const { kegel, pull, dip } = progress;
   const today = useToday();
   const key = dayKey(today);
   const level = KEGEL_LEVELS[kegel.level];
-  const stage = STAGES[pull.stage];
   const kegelToday = kegel.log[key] ?? 0;
-  const pullWeek = activeDays(pull.log, today, 7);
   const kStreak = streak(kegel.log, today);
 
-  const next = nextPullDay(pull.log, today);
-  const pullStatus = vi.home.pullStatus(Boolean(pull.log[key]), dayKey(next) === key ? null : vi.weekdays[next.getDay()]);
+  // The ring marks the nearest bar day; dips count only once the user has started them.
+  const nextPull = nextPullDay(pull.log, today);
+  const nextDip = Object.keys(dip.log).length > 0 ? nextPullDay(dip.log, today) : nextPull;
+  const next = nextDip < nextPull ? nextDip : nextPull;
 
   return (
     <div className="page">
@@ -35,7 +35,7 @@ export function HomePage() {
         {kStreak > 0 && <span className="chip warm"><Icon name="flame" size={16} />{vi.home.streak(kStreak)}</span>}
       </div>
 
-      <DayGrid kegel={kegel.log} pull={pull.log} today={today} days={weekOf(today)} plan={next} />
+      <DayGrid kegel={kegel.log} pull={mergeLogs(pull.log, dip.log)} today={today} days={weekOf(today)} plan={next} />
 
       <Link to="/kegel" className="program program-kegel">
         <div className="program-text">
@@ -48,21 +48,34 @@ export function HomePage() {
         <span className="program-go"><Icon name="play" size={20} /></span>
       </Link>
 
-      <Link to="/xa-don" className="program program-pull">
-        <div className="program-text">
-          <span className="program-name">{vi.nav.pull}</span>
-          <h2 className="program-title">{stage.name}</h2>
-          <span className="small">{resumeIndex(progress, key) !== null ? vi.pull.resume : pullStatus} · {vi.home.minutes(stageMinutes(stage))}</span>
-          <Dots n={pullWeek} label={vi.home.pullWeek(pullWeek)} />
-        </div>
-        <div className="program-scene"><ExerciseDemo exercise={STAGE_SCENE[pull.stage]} name="" lowBar={pull.lowBar} size="scene" /></div>
-        <span className="program-go"><Icon name="play" size={20} /></span>
-      </Link>
+      <BarCard program="pull" progress={progress} today={today} />
+      <BarCard program="dip" progress={progress} today={today} />
 
       <InstallHint />
 
       <p className="muted small disclaimer">{vi.home.disclaimer}</p>
     </div>
+  );
+}
+
+function BarCard({ program, progress, today }: { program: ProgramKey; progress: Progress; today: Date }) {
+  const { stage: i, log } = progress[program];
+  const stage = PROGRAMS[program][i];
+  const key = dayKey(today);
+  const next = nextPullDay(log, today);
+  const week = activeDays(log, today, 7);
+  const status = vi.home.pullStatus(Boolean(log[key]), dayKey(next) === key ? null : vi.weekdays[next.getDay()]);
+  return (
+    <Link to={program === 'pull' ? '/xa-don' : '/xa-kep'} className="program program-pull">
+      <div className="program-text">
+        <span className="program-name">{vi.nav[program]}</span>
+        <h2 className="program-title">{stage.name}</h2>
+        <span className="small">{resumeIndex(progress, key, program) !== null ? vi.pull.resume : status} · {vi.home.minutes(stageMinutes(stage))}</span>
+        <Dots n={week} label={vi.home.pullWeek(week)} />
+      </div>
+      <div className="program-scene"><ExerciseDemo exercise={STAGE_SCENE[program][i]} name="" lowBar={progress.pull.lowBar} size="scene" /></div>
+      <span className="program-go"><Icon name="play" size={20} /></span>
+    </Link>
   );
 }
 

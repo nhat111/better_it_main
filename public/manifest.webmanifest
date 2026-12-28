@@ -18,6 +18,7 @@
   ],
   "shortcuts": [
     { "name": "Tập Kegel", "url": "/kegel", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Tập xà đơn", "url": "/xa-don", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Tập xà đơn", "url": "/xa-don", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Tập xà kép", "url": "/xa-kep", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }
