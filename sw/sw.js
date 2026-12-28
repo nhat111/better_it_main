@@ -11,6 +11,8 @@
 const VERSION = '__VERSION__';
 const PRECACHE = __PRECACHE__;
 const CACHE = `bm-${VERSION}`;
+// Voice clips and music: kept on first use, across versions (their names change with their content).
+const AUDIO_CACHE = 'bm-audio-v1';
 const NAV_TIMEOUT_MS = 3000;
 
 self.addEventListener('install', (event) => {
@@ -26,7 +28,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('bm-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('bm-') && k !== CACHE && k !== AUDIO_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -48,8 +50,17 @@ async function handleNavigation(request) {
 }
 
 async function handleAsset(request) {
-  const cached = await caches.match(request, { cacheName: CACHE, ignoreSearch: true });
+  const cached = await caches.match(request, { cacheName: CACHE, ignoreSearch: true, ignoreVary: true });
   return cached ?? fetch(request);
+}
+
+async function handleAudio(request) {
+  const cache = await caches.open(AUDIO_CACHE);
+  const cached = await cache.match(request.url, { ignoreVary: true });
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.status === 200 && (response.headers.get('content-type') ?? '').startsWith('audio/')) await cache.put(request.url, response.clone());
+  return response;
 }
 
 self.addEventListener('fetch', (event) => {
@@ -60,6 +71,8 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(handleNavigation(request));
+  } else if (url.pathname.startsWith('/audio/')) {
+    event.respondWith(handleAudio(request));
   } else if (PRECACHE.includes(url.pathname)) {
     event.respondWith(handleAsset(request));
   }

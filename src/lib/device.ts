@@ -1,17 +1,14 @@
 import { getProgress } from '../storage/progress';
-import { stopSpeaking, unlockSpeech } from './speech';
+import { audioContext } from './audio';
+import { playMusic, stopMusic, type Track } from './music';
+import { prepareVoice, stopSpeaking } from './speech';
 
 // Short tones for phase changes. Browsers only allow audio after a user
 // gesture, and every session starts from a button tap, so that is satisfied.
-let ctx: AudioContext | null = null;
-
 export function beep(freq: number, seconds = 0.12): void {
   if (!getProgress().prefs.sound) return;
   try {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    ctx ??= new AC();
-    // 'suspended', or iOS's 'interrupted' after a call or app switch.
-    if (ctx.state !== 'running') void ctx.resume();
+    const ctx = audioContext();
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.frequency.value = freq;
@@ -76,7 +73,7 @@ export function keepAwake(on: boolean): void {
 // - Safari/WebKit 16.4+: navigator.audioSession.type = 'playback'.
 // - Older WebKit: a looping silent <audio> element puts the page in the
 //   playback category, and Web Audio follows it.
-// Both are released when the session ends. Only used when sound or voice is on.
+// Both are released when the session ends. Only used when sound, voice or music is on.
 
 type AudioSessionNav = Navigator & { audioSession?: { type: string } };
 
@@ -98,7 +95,10 @@ function silentWav(): string {
   return `data:audio/wav;base64,${btoa(bin)}`;
 }
 
-const wantsAudio = () => getProgress().prefs.sound || getProgress().prefs.voice;
+const wantsAudio = () => {
+  const { sound, voice, music } = getProgress().prefs;
+  return sound || voice || music;
+};
 
 /** Must first be called from a tap (Start button) so iOS allows playback. */
 export function audioFocus(on: boolean): void {
@@ -120,12 +120,39 @@ export function audioFocus(on: boolean): void {
   }
 }
 
-/** Start/end of a guided session: keep the screen on and the beeps audible. */
-export function sessionActive(on: boolean): void {
-  keepAwake(on);
-  audioFocus(on);
-  if (on) {
-    beep(TONE.start);
-    unlockSpeech();
-  } else stopSpeaking();
+/** Long enough for the closing words, which would be muted by the silent switch otherwise. */
+const RELEASE_MS = 8000;
+let releaseTimer = 0;
+
+function releaseLater(): void {
+  window.clearTimeout(releaseTimer);
+  releaseTimer = window.setTimeout(() => {
+    stopMusic();
+    audioFocus(false);
+  }, RELEASE_MS);
+}
+
+/** Start of a guided session, from a tap: screen on, sounds audible, music playing. */
+export function startSession(track: Track): void {
+  window.clearTimeout(releaseTimer);
+  keepAwake(true);
+  audioFocus(true);
+  if (wantsAudio()) audioContext();
+  beep(TONE.start);
+  void playMusic(track);
+  void prepareVoice();
+}
+
+/** Lets a sound switched on outside a session be heard for a few seconds. */
+export function previewAudio(music: boolean): void {
+  audioFocus(true);
+  if (music) void playMusic('beat');
+  releaseLater();
+}
+
+export function endSession(): void {
+  keepAwake(false);
+  stopSpeaking();
+  stopMusic();
+  releaseLater();
 }

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { VoiceToggle } from '../components/VoiceToggle';
+import { AudioToggles } from '../components/AudioToggles';
 import { vi } from '../i18n/vi';
 import { dayKey } from '../lib/date';
 import { checkForUpdate } from '../registerSW';
@@ -63,7 +63,7 @@ export function SettingsPage() {
             <button aria-pressed={!prefs.sound} onClick={() => setSound(false)}>{vi.settings.soundOff}</button>
           </div>
         </div>
-        <VoiceToggle />
+        <AudioToggles />
         <div className="row-between">
           <span>{vi.settings.handsFree}</span>
           <div className="segmented" role="group" aria-label={vi.settings.handsFree}>
