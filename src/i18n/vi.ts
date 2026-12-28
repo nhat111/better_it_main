@@ -12,6 +12,7 @@ export const vi = {
     pull: 'Xà đơn',
     progress: 'Tiến độ',
     settings: 'Cài đặt',
+    closeSettings: 'Đóng cài đặt',
   },
   home: {
     title: 'Hôm nay',

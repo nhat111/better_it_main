@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { vi } from '../i18n/vi';
 import { BrandMark } from './BrandMark';
 import { Icon, type IconName } from './Icon';
@@ -12,6 +12,10 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
 ];
 
 export function Layout() {
+  const { pathname, key } = useLocation();
+  const navigate = useNavigate();
+  // 'default' is the first page of the visit: there is nothing to go back to.
+  const closeSettings = () => void (key === 'default' ? navigate('/') : navigate(-1));
   return (
     <div className="shell">
       <header className="topbar">
@@ -19,9 +23,15 @@ export function Layout() {
           <BrandMark />
           <span>Man<b>Fit</b></span>
         </NavLink>
-        <NavLink to="/cai-dat" className="icon-btn" aria-label={vi.nav.settings}>
-          <Icon name="gear" />
-        </NavLink>
+        {pathname === '/cai-dat' ? (
+          <button type="button" className="icon-btn" aria-label={vi.nav.closeSettings} onClick={closeSettings}>
+            <Icon name="close" />
+          </button>
+        ) : (
+          <NavLink to="/cai-dat" className="icon-btn" aria-label={vi.nav.settings}>
+            <Icon name="gear" />
+          </NavLink>
+        )}
       </header>
       <main className="content">
         <UpdateBanner />
