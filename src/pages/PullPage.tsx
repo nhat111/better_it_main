@@ -1,9 +1,10 @@
-import { Fragment, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LastSetStepper } from '../components/LastSetStepper';
 import { ExerciseDemo } from '../components/ExerciseDemo';
 import { MuscleChips } from '../components/MuscleChips';
 import { MuscleMap } from '../components/MuscleMap';
 import { EXERCISE_MUSCLES } from '../programs/muscles';
+import { Icon } from '../components/Icon';
 import { Guide } from '../components/Guide';
 import { PlacementCheck } from '../components/PlacementCheck';
 import { Roadmap } from '../components/Roadmap';
@@ -32,7 +33,6 @@ export function PullPage() {
   /** Step whose easier version is shown. */
   const [easierAt, setEasierAt] = useState<number | null>(null);
   const [preview, setPreview] = useState<number | null>(null);
-  const runnerRef = useRef<HTMLElement>(null);
 
   const saveSet = (e: StageExercise, set: number, value: number) => update((p) => recordSet(p, dayKey(new Date()), e.key, set, value));
   const s = usePullSession(stage, {
@@ -48,12 +48,15 @@ export function PullPage() {
   const extraToday = (pull.log[today] ?? 0) > 1;
   const begin = (from: number | null) => {
     setResult(null);
+    setPreview(null);
     setEasierAt(null);
     s.begin(from);
-    runnerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const active = s.mode !== 'idle';
+  useEffect(() => {
+    document.querySelector('.content')?.scrollTo(0, 0);
+  }, [active]);
   const goToStage = (i: number) => {
     update((p) => setPullStage(p, i));
     setResult(null);
@@ -67,7 +70,6 @@ export function PullPage() {
   const isNew = !pull.placed && pull.stage === 0 && Object.keys(pull.log).length === 0;
   const ready = readyForNextStage(pull.stage, pull.sessionsAtStage);
   const last = pull.stage === STAGES.length - 1;
-  const current = s.step?.exerciseIndex ?? -1;
   const step = s.step;
   // While resting after a set of reps, the count can be corrected.
   const before = step?.kind === 'rest' ? s.steps[s.index - 1] : undefined;
@@ -76,11 +78,11 @@ export function PullPage() {
   const previous = step?.kind === 'work' ? previousResult(progress, step.exercise.key, today) : null;
   const counting = s.mode === 'lowering' || s.mode === 'climbing';
 
-  let eyebrow = vi.pull.warmup;
-  let title = vi.pull.ready;
-  let big = '—';
-  let unit = ' ';
-  let cue: React.ReactNode = vi.pull.warmupCue;
+  let eyebrow = '';
+  let title = '';
+  let big = '';
+  let unit = '';
+  let cue: React.ReactNode = null;
   if (s.warmup) {
     eyebrow = vi.pull.warmupLabel(s.warmup.index + 1, WARMUP.length);
     title = s.warmup.name;
@@ -115,69 +117,119 @@ export function PullPage() {
       unit = vi.pull.repOf(s.rep, setTarget(e));
     }
     cue = s.mode === 'lowering' ? vi.pull.lowerCue : s.mode === 'climbing' ? vi.pull.climbCue : s.mode === 'holding' ? vi.pull.holdCue : easierAt === s.index ? <><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</> : EXERCISES[e.key].cue;
-  } else if (result === 'done') {
-    cue = (
-      <>
-        <strong className="good">{vi.pull.done}</strong> {vi.pull.doneCue}
-        {extraToday && ` ${vi.pull.notCounted}`}
-        {ready && ` ${vi.pull.readyHint}`}
-      </>
+  }
+
+  if (active) {
+    return (
+      <div className="page">
+        <section className={`card trainer ${s.mode === 'resting' ? 'resting' : 'working'}`}>
+          <div className="progress" aria-hidden="true">
+            <i style={{ width: `${s.progress * 100}%` }} />
+          </div>
+          <div className="eyebrow">{eyebrow}</div>
+          <div className="runner-title">{title}</div>
+          <div className={`runner-row${step ? '' : ' runner-row-idle'}`}>
+            {step && (
+              <ExerciseDemo
+                key={step.kind === 'rest' ? `next-${step.next.key}` : step.exercise.key}
+                exercise={step.kind === 'rest' ? step.next.key : step.exercise.key}
+                name={EXERCISES[step.kind === 'rest' ? step.next.key : step.exercise.key].name}
+              />
+            )}
+            <div className="runner-count">
+              <div className="big">{big}</div>
+              <div className="muted small">{unit}</div>
+              {s.mode === 'ready' && previous && <div className="small last-time">{vi.pull.lastTime(previous.sets)}</div>}
+              {lastSet && <LastSetStepper value={lastValue} onChange={(v) => saveSet(lastSet.exercise, lastSet.set, v)} />}
+              {s.mode === 'ready' && (
+                <button type="button" className="link-btn small easier-btn" aria-pressed={easierAt === s.index} onClick={() => setEasierAt(easierAt === s.index ? null : s.index)}>
+                  {easierAt === s.index ? vi.pull.showCue : vi.pull.tooHard}
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="actions">
+            {s.warmup && <button className="btn ghost" onClick={s.nextWarmup}>{vi.pull.nextWarmup}</button>}
+            {s.warmup && <button className="btn ghost" onClick={s.skipWarmup}>{vi.pull.skipWarmup}</button>}
+            {s.mode === 'ready' && step?.kind === 'work' && (
+              <>
+                {step.exercise.tempo && <button className="btn" onClick={s.countReps}>{vi.pull.countForMe}</button>}
+                <button className={step.exercise.tempo ? 'btn ghost' : 'btn btn-lg'} onClick={s.primary}>
+                  {step.exercise.hold ? vi.pull.startHold : vi.pull.setDone}
+                </button>
+              </>
+            )}
+            {(s.mode === 'holding' || counting) && <button className="btn ghost" onClick={s.endEarly}>{counting ? vi.pull.endCount : vi.pull.endHold}</button>}
+            {s.mode === 'resting' && <button className="btn ghost" onClick={s.extendRest} aria-label={vi.pull.moreRestLabel(EXTRA_REST_SECONDS)}>{vi.pull.moreRest(EXTRA_REST_SECONDS)}</button>}
+            {s.mode === 'resting' && <button className="btn ghost" onClick={s.skipRest}>{vi.pull.skipRest}</button>}
+            <button className="btn ghost" onClick={() => { s.stop(); setResult('stopped'); }}>{vi.common.stop}</button>
+          </div>
+          <p className="cue" aria-live="polite">{cue}</p>
+        </section>
+      </div>
     );
-  } else if (resumeAt !== null) {
-    cue = vi.pull.resumeCue(setsLeft(stage, resumeAt));
-  } else if (result === 'stopped') {
-    cue = vi.common.stopped;
   }
 
   return (
     <div className="page">
-      {isNew && !active && (
+      {isNew && (
         <PlacementCheck onPick={goToStage} onSkip={() => update((p) => ({ ...p, pull: { ...p.pull, placed: true } }))} />
       )}
-      <section className="card" aria-labelledby="stage-h">
-        <Roadmap
-          label={vi.roadmap.pullLabel}
-          items={STAGES.map((st) => ({ title: st.name, sub: st.weeks }))}
-          current={pull.stage}
-          viewing={viewIdx}
-          onView={view}
-          done={pull.sessionsAtStage}
-          need={PULL_SESSIONS_TO_STAGE_UP}
-          unit={vi.roadmap.units.session}
-          disabled={active}
-        />
-        <div className="row-between">
-          <div>
-            <div className="eyebrow">{vi.pull.eyebrow(shown.weeks)} · ~{stageMinutes(shown)} phút</div>
-            <h1 id="stage-h" className="h2">
-              {vi.pull.stage(viewIdx + 1, shown.name)}
-            </h1>
-          </div>
-          <span className={`chip ${previewing ? 'muted-chip' : 'warm'}`}>
-            {previewing ? vi.roadmap.preview : `${vi.roadmap.current} · ${last || ready ? vi.roadmap.sessionsMax(pull.sessionsAtStage, vi.roadmap.units.session) : vi.roadmap.sessions(pull.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP, vi.roadmap.units.session)}`}
-          </span>
+      <header className="plan-head">
+        <div>
+          <h1 className="h1">{shown.name}</h1>
+          <p className="muted">{shown.weeks} · {vi.home.minutes(stageMinutes(shown))}</p>
         </div>
+        <span className={`chip ${previewing ? 'muted-chip' : 'warm'}`}>
+          {previewing ? vi.roadmap.preview : last || ready ? vi.roadmap.sessionsMax(pull.sessionsAtStage, vi.roadmap.units.session) : vi.roadmap.sessions(pull.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP, vi.roadmap.units.session)}
+        </span>
+      </header>
+      <Roadmap
+        label={vi.roadmap.pullLabel}
+        items={STAGES.map((st) => st.name)}
+        current={pull.stage}
+        viewing={viewIdx}
+        onView={view}
+        done={pull.sessionsAtStage}
+        need={PULL_SESSIONS_TO_STAGE_UP}
+        unit={vi.roadmap.units.session}
+      />
+
+      {!previewing && ready && (
+        <section className="card">
+          <h2 className="h2">{vi.pull.readyTitle(pull.stage + 2)}</h2>
+          <p className="small">{vi.pull.readyHelp}</p>
+          <ul className="goals">{stage.goals?.map((g) => <li key={g}><Icon name="check" size={18} />{g}</li>)}</ul>
+          <button type="button" className="btn" onClick={() => goToStage(pull.stage + 1)}>{vi.pull.readyYes(pull.stage + 2)}</button>
+          <p className="muted small">{vi.pull.readyNo}</p>
+        </section>
+      )}
+
+      <section className="card">
+        {previewing ? (
+          <SwitchNotice what={vi.roadmap.stageName(viewIdx + 1)} done={pull.sessionsAtStage} unit={vi.roadmap.units.session} onSwitch={() => goToStage(viewIdx)} onBack={() => view(pull.stage)} />
+        ) : (
+          <div className="stack-xs center-text">
+            <div role="status" className="status">
+              {result === 'done' && <><strong className="good h2">{vi.pull.done}</strong><p className="muted small">{vi.pull.doneCue}{extraToday && ` ${vi.pull.notCounted}`}</p></>}
+              {result === 'stopped' && resumeAt === null && <p className="muted small">{vi.common.stopped}</p>}
+              {resumeAt !== null && <p className="muted small">{vi.pull.resumeCue(setsLeft(stage, resumeAt))}</p>}
+            </div>
+            <button type="button" className="btn btn-lg" onClick={() => begin(resumeAt)}>
+              <Icon name="play" />{resumeAt !== null ? vi.pull.resume : vi.pull.begin}
+            </button>
+            {resumeAt !== null && <button type="button" className="link-btn" onClick={() => begin(null)}>{vi.pull.restart}</button>}
+            <p className="muted small">{vi.pull.kit.join(' · ')}</p>
+          </div>
+        )}
         <ol className="exlist">
           {shown.exercises.map((e, i) => (
-            <Fragment key={`${viewIdx}-${e.key}-${i}`}>
-            {EXERCISES[e.key].core && !EXERCISES[shown.exercises[i - 1]?.key]?.core && (
-              <li className="exdivider">{vi.pull.coreBlock}</li>
-            )}
-            <li className={i === current ? 'cur' : active && i < current ? 'ok' : ''}>
-              <button
-                type="button"
-                className="exrow"
-                aria-expanded={preview === i}
-                onClick={() => setPreview(preview === i ? null : i)}
-              >
-                <span className="exnum">{i + 1}</span>
+            <li key={`${viewIdx}-${e.key}-${i}`}>
+              <button type="button" className="exrow" aria-expanded={preview === i} onClick={() => setPreview(preview === i ? null : i)}>
+                <span className={`exthumb${EXERCISES[e.key].core ? ' exthumb-core' : ''}`}><ExerciseDemo exercise={e.key} name="" size="thumb" /></span>
                 <span className="exname">{EXERCISES[e.key].name}</span>
                 <span className="exdose">{formatDose(e)}</span>
-                <span className="exdesc">
-                  {e.tempo ? `${vi.pull.tempo(e.tempo)} · ` : ''}
-                  {e.rest ? vi.pull.restBetween(formatRest(e.rest)) : vi.pull.lastHold}
-                  <span className="exshow"> · {preview === i ? vi.pull.hideDemo : vi.pull.showDemo}</span>
-                </span>
+                <Icon name="chevron" size={18} />
               </button>
               {preview === i && (
                 <div className="expreview">
@@ -186,6 +238,7 @@ export function PullPage() {
                   <div className="expfull">
                     <MuscleChips targets={EXERCISE_MUSCLES[e.key]} />
                   </div>
+                  <p className="small expcue"><strong>{e.tempo ? `${vi.pull.tempo(e.tempo)} · ` : ''}{e.rest ? vi.pull.restBetween(formatRest(e.rest)) : vi.pull.lastHold}</strong></p>
                   <p className="muted small expcue">{EXERCISES[e.key].cue}</p>
                   {pull.results[e.key] && <p className="small expcue"><strong>{vi.pull.latest(shortDate(pull.results[e.key]!.at(-1)!.date))}:</strong> {vi.pull.setList(pull.results[e.key]!.at(-1)!.sets)} {e.hold ? vi.pull.seconds : vi.pull.reps}</p>}
                   <p className="small expcue"><strong>{vi.pull.mistake}:</strong> {EXERCISES[e.key].mistake}</p>
@@ -193,83 +246,10 @@ export function PullPage() {
                 </div>
               )}
             </li>
-            </Fragment>
           ))}
         </ol>
-        {previewing ? (
-          <SwitchNotice what={vi.roadmap.stageName(viewIdx + 1)} done={pull.sessionsAtStage} unit={vi.roadmap.units.session} onSwitch={() => goToStage(viewIdx)} onBack={() => view(pull.stage)} />
-        ) : ready ? (
-          <div className="switch">
-            <h2 className="h3">{vi.pull.readyTitle(pull.stage + 2)}</h2>
-            <p className="small">{vi.pull.readyHelp}</p>
-            <ul className="goals">{stage.goals?.map((g) => <li key={g}>{g}</li>)}</ul>
-            <div className="row">
-              <button type="button" className="btn" disabled={active} onClick={() => goToStage(pull.stage + 1)}>{vi.pull.readyYes(pull.stage + 2)}</button>
-            </div>
-            <p className="muted small">{vi.pull.readyNo}</p>
-          </div>
-        ) : (
-          <p className="muted small">{last ? vi.pull.noteMax : vi.pull.note(pull.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP, pull.stage + 2)}</p>
-        )}
+        {last && !previewing && <p className="muted small">{vi.pull.noteMax}</p>}
       </section>
-
-      {!previewing && <section ref={runnerRef} className={`card trainer ${s.mode === 'resting' ? 'resting' : active ? 'working' : ''}`}>
-        <div className="progress" aria-hidden="true">
-          <i style={{ width: `${s.progress * 100}%` }} />
-        </div>
-        <div className="eyebrow">{eyebrow}</div>
-        <div className="runner-title">{title}</div>
-        {step && <MuscleChips targets={EXERCISE_MUSCLES[step.kind === 'rest' ? step.next.key : step.exercise.key]} compact />}
-        <div className={`runner-row${step ? '' : ' runner-row-idle'}`}>
-          {step && (
-            <ExerciseDemo
-              key={step.kind === 'rest' ? `next-${step.next.key}` : step.exercise.key}
-              exercise={step.kind === 'rest' ? step.next.key : step.exercise.key}
-              name={EXERCISES[step.kind === 'rest' ? step.next.key : step.exercise.key].name}
-            />
-          )}
-          <div className="runner-count">
-            <div className="big">{big}</div>
-            <div className="muted small">{unit}</div>
-            {s.mode === 'ready' && previous && <div className="small last-time">{vi.pull.lastTime(previous.sets)}</div>}
-            {lastSet && <LastSetStepper value={lastValue} onChange={(v) => saveSet(lastSet.exercise, lastSet.set, v)} />}
-            {s.mode === 'ready' && (
-              <button type="button" className="link-btn small easier-btn" aria-pressed={easierAt === s.index} onClick={() => setEasierAt(easierAt === s.index ? null : s.index)}>
-                {easierAt === s.index ? vi.pull.showCue : vi.pull.tooHard}
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="row center">
-          {!active && (
-            <button className="btn btn-lg" onClick={() => begin(resumeAt)}>
-              {resumeAt !== null ? vi.pull.resume : vi.pull.begin}
-            </button>
-          )}
-          {!active && resumeAt !== null && (
-            <button className="btn ghost" onClick={() => begin(null)}>{vi.pull.restart}</button>
-          )}
-          {s.warmup && <button className="btn ghost" onClick={s.nextWarmup}>{vi.pull.nextWarmup}</button>}
-          {s.warmup && <button className="btn ghost" onClick={s.skipWarmup}>{vi.pull.skipWarmup}</button>}
-          {s.mode === 'ready' && step?.kind === 'work' && (
-            <>
-              {step.exercise.tempo && <button className="btn" onClick={s.countReps}>{vi.pull.countForMe}</button>}
-              <button className={step.exercise.tempo ? 'btn ghost' : 'btn btn-lg'} onClick={s.primary}>
-                {step.exercise.hold ? vi.pull.startHold : vi.pull.setDone}
-              </button>
-            </>
-          )}
-          {(s.mode === 'holding' || counting) && <button className="btn ghost" onClick={s.endEarly}>{counting ? vi.pull.endCount : vi.pull.endHold}</button>}
-          {s.mode === 'resting' && <button className="btn ghost" onClick={s.extendRest} aria-label={vi.pull.moreRestLabel(EXTRA_REST_SECONDS)}>{vi.pull.moreRest(EXTRA_REST_SECONDS)}</button>}
-          {s.mode === 'resting' && <button className="btn ghost" onClick={s.skipRest}>{vi.pull.skipRest}</button>}
-          {active && (
-            <button className="btn ghost" onClick={() => { s.stop(); setResult('stopped'); }}>
-              {vi.common.stop}
-            </button>
-          )}
-        </div>
-        <p className="cue" aria-live="polite">{cue}</p>
-      </section>}
 
       <Guide items={PULL_GUIDE} />
     </div>

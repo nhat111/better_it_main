@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { DayGrid } from '../components/DayGrid';
+import { ExerciseDemo } from '../components/ExerciseDemo';
 import { vi } from '../i18n/vi';
-import { activeDays, dayKey, shortDate, streak, totalSessions } from '../lib/date';
+import { dayKey, shortDate, streak, totalSessions } from '../lib/date';
 import { EXERCISES, STAGES, type ExerciseKey } from '../programs/pullup';
 import { bestSet, removeLastMaxTest, update, useProgress } from '../storage/progress';
 import { useToday } from '../lib/useToday';
@@ -41,42 +42,20 @@ export function ProgressPage() {
     <div className="page">
       <h1 className="h1">{vi.progress.title}</h1>
 
-      <section className="card">
-        <h2 className="h2">{vi.progress.kegelLog}</h2>
-        <div className="stats3">
-          <div><b>{streak(kegel.log, today)}</b><span>{vi.progress.streak}</span></div>
-          <div><b>{totalSessions(kegel.log)}</b><span>{vi.progress.total}</span></div>
-          <div><b>{kegel.level + 1}</b><span>{vi.progress.level}</span></div>
-        </div>
-        <DayGrid log={kegel.log} today={today} />
-        <p className="muted small">{vi.progress.legend}</p>
-      </section>
+      <div className="stats3">
+        <div><b>{streak(kegel.log, today)}</b><span>{vi.progress.streak}</span></div>
+        <div><b>{totalSessions(kegel.log)}</b><span>{vi.progress.kegelTotal}</span></div>
+        <div><b>{totalSessions(pull.log)}</b><span>{vi.progress.pullTotal}</span></div>
+      </div>
 
       <section className="card">
-        <h2 className="h2">{vi.progress.pullLog}</h2>
-        <div className="stats3">
-          <div><b>{activeDays(pull.log, today, 7)}/3</b><span>{vi.progress.week}</span></div>
-          <div><b>{totalSessions(pull.log)}</b><span>{vi.progress.total}</span></div>
-          <div><b>{pull.stage + 1}</b><span>{vi.progress.stage}</span></div>
-        </div>
-        <DayGrid log={pull.log} today={today} />
-      </section>
-
-      <section className="card" aria-labelledby="results-h">
-        <h2 id="results-h" className="h2">{vi.progress.resultsTitle}</h2>
-        {results.length === 0 ? (
-          <p className="muted small">{vi.progress.resultsEmpty}</p>
-        ) : (
-          <ul className="results">
-            {results.map((r) => (
-              <li key={r.key}>
-                <span className="exname">{EXERCISES[r.key].name}</span>
-                <span className="small">{vi.progress.best(r.best, r.unit)}</span>
-                <span className="muted small mono">{shortDate(r.latest.date)}: {vi.pull.setList(r.latest.sets)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <h2 className="h2">{vi.progress.calendar}</h2>
+        <DayGrid kegel={kegel.log} pull={pull.log} today={today} days={28} />
+        <p className="legend">
+          <span><i className="d1" />{vi.progress.legend.one}</span>
+          <span><i className="d2" />{vi.progress.legend.more}</span>
+          <span><i className="dot" />{vi.progress.legend.pull}</span>
+        </p>
       </section>
 
       <section className="card" aria-labelledby="max-h">
@@ -98,9 +77,7 @@ export function ProgressPage() {
           <button className="btn" type="submit">{vi.progress.maxSave}</button>
         </form>
         {error && <p className="error small">{vi.progress.maxInvalid}</p>}
-        {tests.length === 0 ? (
-          <p className="muted small">{vi.progress.maxEmpty}</p>
-        ) : (
+        {tests.length > 0 && (
           <div className="bars" role="list">
             {tests.map((t, i) => (
               <div key={`${t.date}-${i}`} className="bar-col" role="listitem" aria-label={`${shortDate(t.date)}: ${t.reps} ${vi.progress.reps}`}>
@@ -124,6 +101,24 @@ export function ProgressPage() {
               <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>{vi.settings.resetNo}</button>
             </div>
           </div>
+        )}
+      </section>
+
+      <section className="card" aria-labelledby="results-h">
+        <h2 id="results-h" className="h2">{vi.progress.resultsTitle}</h2>
+        {results.length === 0 ? (
+          <p className="muted small">{vi.progress.resultsEmpty}</p>
+        ) : (
+          <ul className="results">
+            {results.map((r) => (
+              <li key={r.key}>
+                <span className="exname">{EXERCISES[r.key].name}</span>
+                <span className="exthumb"><ExerciseDemo exercise={r.key} name="" size="thumb" /></span>
+                <span className="small">{vi.progress.best(r.best, r.unit)}</span>
+                <span className="muted small mono">{shortDate(r.latest.date)}: {vi.pull.setList(r.latest.sets)}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
     </div>

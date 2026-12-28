@@ -59,7 +59,7 @@ export const EXERCISES: Record<ExerciseKey, Exercise> = {
     mistake: 'Gập khuỷu để kéo người lên thay vì dùng bả vai.',
   },
   row: {
-    name: 'Kéo xà thấp (Australian row)',
+    name: 'Kéo xà thấp',
     cue: 'Xà ngang hông, người thẳng như tấm ván, gót chạm đất. Kéo ngực chạm xà, hạ chậm. Chân càng xa càng nặng.',
     easier: 'Bước chân lại gần xà để người đứng dốc hơn, hoặc co gối.',
     mistake: 'Để hông rơi xuống, chỉ kéo bằng tay.',
@@ -71,7 +71,7 @@ export const EXERCISES: Record<ExerciseKey, Exercise> = {
     mistake: 'Rướn cổ cho cằm qua xà trong khi vai nhô lên tai.',
   },
   neg: {
-    name: 'Hạ chậm (negative)',
+    name: 'Hạ chậm',
     cue: 'Bước ghế lên vị trí cằm trên xà, rời chân, hạ người thật chậm đến khi tay duỗi hết. Đếm thầm từng giây.',
     easier: 'Hạ trong 2–3 giây, hoặc để một chân trên ghế đỡ bớt.',
     mistake: 'Rơi nhanh ở nửa dưới. Không hạ chậm được nữa thì dừng hiệp.',

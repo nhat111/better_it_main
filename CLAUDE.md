@@ -19,10 +19,13 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
 
 ## Structure
 - `src/pages/` Home, Kegel, Xà đơn, Tiến độ, Cài đặt (routes `/`, `/kegel`, `/xa-don`, `/tien-do`, `/cai-dat`)
+- UI is picture-first: keep on-screen text to a few words, and put explanations in the collapsed guides or the
+  tap-to-expand exercise rows. Teal = Kegel, amber = pull-ups (home cards, calendar). While a session runs, the
+  page shows only the trainer.
 - Kegel session = parts hold → elevator (level 3+) → quick → relaxation breathing; posture per level
   (lying → sitting → standing). Built by `buildKegelPhases`; ring size from `phaseScale`.
   `KegelDiagram` (trunk canister: diaphragm + pelvic-floor sling, driven by `diagramState`) shows
-  live in the trainer and as looping part previews (`partPreview`) on the plan card.
+  live in the trainer and as looping part previews (`partPreview`) when a part tile is tapped.
 - Progression: a Kegel level needs 6 training days, a pull-up stage 6 sessions and then the user
   confirms `Stage.goals` (never automatic); only the first session of a
   day counts (`completeKegel` / `completePull`), every session is still logged.

@@ -55,7 +55,6 @@ export function SettingsPage() {
             ))}
           </div>
         </div>
-        <p className="muted small">{vi.settings.themeHelp}</p>
         <div className="row-between">
           <span>{vi.settings.sound}</span>
           <div className="segmented" role="group" aria-label={vi.settings.sound}>
