@@ -121,7 +121,9 @@ export const vi = {
     restLabel: 'Nghỉ giữa hiệp',
     restCue: (name: string, dose: string) => `Tiếp theo: ${name} (${dose}). Lắc tay, thở sâu.`,
     holdCue: 'Giữ chắc. Thở đều, không nín thở.',
+    countCue: 'Theo nhịp đếm. Thở đều, làm sạch từng lần.',
     seconds: 'giây',
+    ofReps: (n: number) => `/ ${n} lần`,
     reps: 'lần',
     repsTempo: (s: number) => `lần · hạ ${s} giây mỗi lần`,
     done: 'Xong buổi xà đơn!',
@@ -133,10 +135,26 @@ export const vi = {
   },
   // Spoken cues: short, no symbols.
   voice: {
-    nextPart: (name: string) => `Nghỉ ngắn. Tiếp theo, ${name}`,
+    nextPart: (name: string) => `Nghỉ. Tiếp theo, ${name}`,
     set: (set: number, name: string, hold?: number, reps?: number | string) =>
       `Hiệp ${set}. ${name}, ${hold ? `${hold} giây` : `${String(reps).replace('–', ' đến ')} lần`}`,
     prepare: 'Chuẩn bị',
+    prepareSet: (set: number) => `Hiệp ${set}. Chuẩn bị`,
+    lastRep: (rep: number) => `${rep}. Lần cuối`,
+    half: { side: 'Đổi bên', direction: 'Đổi chiều' },
+    resume: 'Tiếp tục',
+    holdTenLeft: 'Còn 10 giây',
+    nextExercise: (rest: number, name: string, sets: number, dose: string, cue: string) =>
+      `Nghỉ ${rest} giây. Tiếp theo, ${name}, ${sets} hiệp, mỗi hiệp ${dose.replace('–', ' đến ')}. ${cue}`,
+    kegelPrep: (posture: string) => `${posture}. Thả lỏng bụng và mông, thở đều.`,
+    kegelPart: {
+      hold: '',
+      elevator: 'Siết lên từng tầng, rồi thả xuống từng tầng.',
+      quick: 'Siết nhanh rồi thả ngay, theo tiếng bíp.',
+      relaxation: 'Thở bụng thật chậm. Không siết, không rặn.',
+    },
+    /** First time each move comes up. */
+    kegelFirst: { squeeze: 'Siết, kéo lên trên', relax: 'Thả hết', breatheIn: 'Hít sâu bằng bụng', breatheOut: 'Thở ra thật chậm' },
     hold: 'Bắt đầu giữ',
     lower: (rep: number) => `Hạ chậm, lần ${rep}`,
     rest: (s: number) => `Nghỉ ${s} giây`,
@@ -203,7 +221,8 @@ export const vi = {
     soundOn: 'Bật',
     soundOff: 'Tắt',
     voice: 'Giọng đọc',
-    voiceHelp: 'Nên đeo tai nghe ở nơi đông người.',
+    handsFree: 'Rảnh tay khi tập xà',
+    handsFreeHelp: 'Bấm bắt đầu một lần, app tự chạy và đếm từng hiệp.',
     voiceMissing: 'Máy chưa có giọng tiếng Việt. Cài thêm trong phần Chuyển văn bản thành giọng nói.',
     dataTitle: 'Dữ liệu của bạn',
     dataHelp: 'Chỉ lưu trên máy này. Đổi máy thì sao lưu ra file.',

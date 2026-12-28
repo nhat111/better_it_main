@@ -23,6 +23,23 @@ export function useHasVoice(): boolean {
   );
 }
 
+/** Slower than normal speech, so instructions can be followed while moving. */
+const RATE = 0.85;
+
+/** Whether cues will actually be heard. */
+export const voiceOn = () => getProgress().prefs.voice && vietnameseVoice() !== undefined;
+
+/**
+ * iOS only lets a page speak after it has spoken once inside a tap, and most
+ * cues come from timers, so the Start button says a silent word first.
+ */
+export function unlockSpeech(): void {
+  if (!synth || !voiceOn()) return;
+  const u = new SpeechSynthesisUtterance('a');
+  u.volume = 0;
+  synth.speak(u);
+}
+
 /** Says `text`, replacing whatever is being said, so a cue is never late. */
 export function speak(text: string): void {
   if (!synth || !getProgress().prefs.voice) return;
@@ -33,6 +50,7 @@ export function speak(text: string): void {
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice;
     u.lang = 'vi-VN';
+    u.rate = RATE;
     synth.speak(u);
   } catch {
     /* best effort */

@@ -4,6 +4,7 @@ import { KegelDiagram, KegelPartPreview, PostureIcon } from '../components/Kegel
 import { Icon } from '../components/Icon';
 import { Roadmap } from '../components/Roadmap';
 import { SwitchNotice } from '../components/SwitchNotice';
+import { VoiceToggle } from '../components/VoiceToggle';
 import { KEGEL_GUIDE } from '../content/guides';
 import { vi } from '../i18n/vi';
 import { dayKey } from '../lib/date';
@@ -129,6 +130,7 @@ export function KegelPage() {
             </button>
           </>
         )}
+        {!previewing && <VoiceToggle />}
         <div className="posture">
           <PostureIcon posture={shown.posture} />
           <div>

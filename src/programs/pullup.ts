@@ -12,6 +12,8 @@ export interface Exercise {
   easier: string;
   /** The most common beginner mistake. */
   mistake: string;
+  /** Seconds per rep when the app counts the set. */
+  pace?: number;
   /** Core finisher done at the end of the session. */
   core?: boolean;
 }
@@ -57,6 +59,7 @@ export const EXERCISES: Record<ExerciseKey, Exercise> = {
   },
   scap: {
     name: 'Kéo bả vai',
+    pace: 4,
     cue: 'Treo thẳng tay, kéo hai bả vai xuống và ra sau để người nhích lên vài cm, giữ 1 giây rồi hạ. Không gập khuỷu.',
     lowBar: 'co gối, đưa cẳng chân ra sau.',
     easier: 'Để mũi chân chạm ghế, chỉ nhích vai trong tầm làm được.',
@@ -64,6 +67,7 @@ export const EXERCISES: Record<ExerciseKey, Exercise> = {
   },
   row: {
     name: 'Kéo xà thấp',
+    pace: 4,
     cue: 'Xà ngang hông, người thẳng như tấm ván, gót chạm đất. Kéo ngực chạm xà, hạ chậm. Chân càng xa càng nặng.',
     easier: 'Bước chân lại gần xà để người đứng dốc hơn, hoặc co gối.',
     mistake: 'Để hông rơi xuống, chỉ kéo bằng tay.',
@@ -84,6 +88,7 @@ export const EXERCISES: Record<ExerciseKey, Exercise> = {
   },
   band: {
     name: 'Kéo xà có dây hỗ trợ',
+    pace: 5,
     cue: 'Móc dây kháng lực lên xà, đặt đầu gối hoặc bàn chân vào dây. Kéo đến cằm qua xà. Không có dây thì nhảy kéo.',
     lowBar: 'co gối, đặt gối vào dây.',
     easier: 'Dùng dây dày hơn, hoặc đứng cả hai chân vào dây.',
@@ -91,6 +96,7 @@ export const EXERCISES: Record<ExerciseKey, Exercise> = {
   },
   pull: {
     name: 'Pull-up toàn phần',
+    pace: 8,
     cue: 'Từ treo thẳng tay, kéo đến cằm qua xà, không đung đưa. Mỗi hiệp làm số lần sạch tối đa, dừng khi bắt đầu sai tư thế.',
     lowBar: 'co gối, không đá chân.',
     easier: 'Kéo một lần rồi hạ thật chậm, hoặc đổi sang kéo có dây.',
@@ -192,12 +198,14 @@ export interface WarmupItem {
   name: string;
   seconds: number;
   cue: string;
+  /** What to change halfway through. */
+  half?: 'side' | 'direction';
 }
 
 /** Timed warm-up played before the first set. */
 export const WARMUP: readonly WarmupItem[] = [
   { name: 'Chạy nhẹ tại chỗ', seconds: 45, cue: 'Bước hoặc chạy nhẹ, vung tay thoải mái cho người nóng dần.' },
-  { name: 'Xoay vai', seconds: 30, cue: 'Dang tay xoay vòng tròn từ nhỏ đến lớn. Nửa thời gian đầu xoay tới, sau đó xoay lui.' },
+  { name: 'Xoay vai', seconds: 30, half: 'direction', cue: 'Dang tay xoay vòng tròn từ nhỏ đến lớn. Nửa thời gian đầu xoay tới, sau đó xoay lui.' },
   { name: 'Xoay cổ tay', seconds: 30, cue: 'Đan hai tay xoay cổ tay hai chiều, rồi nắm mở bàn tay liên tục.' },
   { name: 'Chống đẩy bả vai', seconds: 30, cue: 'Chống tay lên tường hoặc sàn, tay luôn thẳng. Khép hai bả vai lại rồi đẩy ra xa.' },
   { name: 'Chống đẩy nhẹ', seconds: 45, cue: 'Chống tay lên tường hoặc chống gối, làm chậm và thoải mái. Chưa cần mỏi.' },
@@ -206,9 +214,9 @@ export const WARMUP: readonly WarmupItem[] = [
 /** Optional stretches after the session. Gentle holds, never to the point of pain. */
 export const COOLDOWN: readonly WarmupItem[] = [
   { name: 'Giãn lưng xô', seconds: 40, cue: 'Hai tay vịn ghế hoặc cạnh bàn chắc, lùi chân, đẩy hông ra sau và để ngực hạ xuống. Căng nhẹ, không đau.' },
-  { name: 'Giãn ngực và vai trước', seconds: 40, cue: 'Tì cẳng tay vào khung cửa, bước nhẹ tới trước. Nửa thời gian thì đổi bên.' },
-  { name: 'Giãn vai sau', seconds: 40, cue: 'Đưa một tay ngang ngực, tay kia ép nhẹ vào người. Nửa thời gian thì đổi bên.' },
-  { name: 'Giãn cẳng tay', seconds: 40, cue: 'Duỗi thẳng một tay, tay kia kéo nhẹ các ngón về phía mình. Nửa thời gian thì đổi bên.' },
+  { name: 'Giãn ngực và vai trước', seconds: 40, half: 'side', cue: 'Tì cẳng tay vào khung cửa, bước nhẹ tới trước. Nửa thời gian thì đổi bên.' },
+  { name: 'Giãn vai sau', seconds: 40, half: 'side', cue: 'Đưa một tay ngang ngực, tay kia ép nhẹ vào người. Nửa thời gian thì đổi bên.' },
+  { name: 'Giãn cẳng tay', seconds: 40, half: 'side', cue: 'Duỗi thẳng một tay, tay kia kéo nhẹ các ngón về phía mình. Nửa thời gian thì đổi bên.' },
   { name: 'Thở chậm', seconds: 30, cue: 'Đứng hoặc ngồi thoải mái, hít vào bằng mũi, thở ra dài hơn hít vào.' },
 ];
 
@@ -275,6 +283,16 @@ export function setsLeft(stage: Stage, index: number): number {
 /** Exercise name without its English gloss, for the spoken cues. */
 export function spokenName(e: StageExercise): string {
   return EXERCISES[e.key].name.replace(/\s*\(.*?\)/g, '');
+}
+
+/** Reps the app counts in a set; the high end of a range like "1–2". */
+export function countedReps(e: StageExercise): number {
+  return typeof e.reps === 'number' ? e.reps : Number(e.reps?.split('–').at(-1) ?? 0);
+}
+
+/** Seconds needed to say `text` slowly in Vietnamese (one syllable per word). */
+export function speechSeconds(text: string): number {
+  return Math.ceil(text.split(/\s+/).filter(Boolean).length / 2.5);
 }
 
 /** Planned reps or seconds of one set; the low end of a range like "1–2". */
