@@ -104,6 +104,25 @@ describe('unfinished pull-up session', () => {
   });
 });
 
+describe('parallel-bar program', () => {
+  const day = '2026-10-10';
+
+  it('moves on its own, without touching the pull-up program', () => {
+    const p = savePullDraft(setPullStage(emptyProgress(), 1, 'dip'), day, 1, 'dip');
+    expect(resumeIndex(p, day, 'dip')).toBe(2);
+    expect(p.pull).toEqual(emptyProgress().pull);
+    const { next } = completePull(p, day, 'dip');
+    expect(next.dip).toEqual({ stage: 1, sessionsAtStage: 1, log: { [day]: 1 }, draft: null });
+    expect(next.pull.log).toEqual({});
+  });
+
+  it('survives reload; data from before it existed starts at stage 1', () => {
+    const p = recordSet(savePullDraft(emptyProgress(), day, 4, 'dip'), day, 'dipFoot', 1, 8);
+    expect(parseProgress(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    expect(parseProgress({ pull: { stage: 2 } })).toMatchObject({ pull: { stage: 2 }, dip: { stage: 0, log: {} } });
+  });
+});
+
 describe('set results', () => {
   const day = '2026-10-10';
 

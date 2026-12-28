@@ -18,7 +18,7 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
   established, and keep the "see a doctor" guidance.
 
 ## Structure
-- `src/pages/` Home, Kegel, Xà đơn, Tiến độ, Cài đặt (routes `/`, `/kegel`, `/xa-don`, `/tien-do`, `/cai-dat`)
+- `src/pages/` Home, Kegel, Xà đơn, Tiến độ, Cài đặt (routes `/`, `/kegel`, `/xa-don`, `/xa-kep`, `/tien-do`, `/cai-dat`)
 - UI is picture-first: keep on-screen text to a few words, and put explanations in the collapsed guides or the
   tap-to-expand exercise rows. Teal = Kegel, amber = pull-ups (home cards, calendar). While a session runs, the
   page shows only the trainer.
@@ -31,6 +31,9 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
   day counts (`completeKegel` / `completePull`), every session is still logged.
 - Home shows this week in `DayGrid` (also the 28-day calendar on Tiến độ); `nextPullDay` suggests the next pull-up day, ringed there (rest day between, 3 per 7 days).
 - Theme: `prefs.theme` auto/light/dark sets `data-theme` on <html> (`src/lib/theme.ts`).
+- Two bar programs, `PROGRAMS.pull` and `PROGRAMS.dip` (parallel bars, `src/programs/dips.ts`), share `PullPage`, `usePullSession` and the
+  storage functions (last argument `program`). Stage, log and draft are separate (`progress.pull` / `progress.dip`); set results of both are in `pull.results`.
+  Parallel-bar exercises have `parallel: true` and use the `bars` demo view. Dips stop at a right angle in the elbow: keep that in every cue.
 - Pull-up beginners: `PLACEMENT` questions suggest a starting stage (`PlacementCheck`, until `pull.placed`),
   `WARMUP` plays before the first set (`COOLDOWN` stretches are offered after the session is saved), each exercise has an `easier` version and a common `mistake`;
   with `pull.lowBar` on (user's bar is too low), bar hangs show a `lowBar` tip and `lowBarDemo` bends the figure's knees. Keep these short: the trainer must fit a 375×667 screen.

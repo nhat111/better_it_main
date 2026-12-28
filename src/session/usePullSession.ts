@@ -147,7 +147,7 @@ export function usePullSession(stage: Stage, handlers: Handlers) {
         beep(TONE.done, 0.2);
         vibrate(80);
         setMode('climbing');
-        speak(vi.voice.climb);
+        speak(...pullCue.climb(exercise));
         countdown(CLIMB_SECONDS, () => lower(r + 1, seconds));
       }, { tickAll: true });
     };

@@ -2,7 +2,7 @@ import type { VoiceName } from '../voice/clips';
 import { useSyncExternalStore } from 'react';
 import type { DayLog } from '../lib/date';
 import { KEGEL_LEVELS, KEGEL_DAYS_TO_LEVEL_UP } from '../programs/kegel';
-import { EXERCISES, type ExerciseKey, readyForNextStage, resumePoint, STAGES } from '../programs/pullup';
+import { EXERCISES, type ExerciseKey, type ProgramKey, PROGRAMS, readyForNextStage, resumePoint } from '../programs/pullup';
 
 // All user data lives in one localStorage object. No accounts, nothing leaves
 // the device unless the user exports it from Settings.
@@ -27,19 +27,29 @@ export interface ExerciseResult {
 export type ExerciseResults = Partial<Record<ExerciseKey, ExerciseResult[]>>;
 const MAX_RESULTS = 100;
 
-/** An unfinished pull-up session: the step to continue from, valid on `date` only. */
+/** An unfinished bar session: the step to continue from, valid on `date` only. */
 export interface PullDraft {
   date: string;
   stage: number;
   index: number;
 }
 
+/** Where the user is in one bar program. */
+export interface ProgramState {
+  stage: number;
+  sessionsAtStage: number;
+  log: DayLog;
+  draft: PullDraft | null;
+}
+
 export interface Progress {
   version: 1;
   /** `sessionsAtLevel` counts training days; the name is kept for stored data. */
   kegel: { level: number; sessionsAtLevel: number; log: DayLog };
-  /** `lowBar`: the bar is so low that the feet reach the floor. `placed`: the starting-stage check was answered or skipped. */
-  pull: { lowBar: boolean; placed: boolean; stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null; results: ExerciseResults };
+  /** `lowBar`: the bar is so low that the feet reach the floor. `placed`: the starting-stage check was answered or skipped. `results` holds the exercises of both bar programs. */
+  pull: ProgramState & { lowBar: boolean; placed: boolean; maxTests: MaxTest[]; results: ExerciseResults };
+  /** Parallel bars. */
+  dip: ProgramState;
   /** `handsFree`: pull-up sets start, count and end on their own. */
   prefs: { sound: boolean; voice: boolean; voiceName: VoiceName; music: boolean; handsFree: boolean; installHintDismissed: boolean; theme: Theme };
 }
@@ -49,6 +59,7 @@ export function emptyProgress(): Progress {
     version: 1,
     kegel: { level: 0, sessionsAtLevel: 0, log: {} },
     pull: { lowBar: false, placed: false, stage: 0, sessionsAtStage: 0, log: {}, maxTests: [], draft: null, results: {} },
+    dip: { stage: 0, sessionsAtStage: 0, log: {}, draft: null },
     prefs: { sound: true, voice: false, voiceName: 'female', music: true, handsFree: true, installHintDismissed: false, theme: 'auto' },
   };
 }
@@ -69,12 +80,12 @@ function dayLog(v: unknown): DayLog {
   return out;
 }
 
-function pullDraft(v: unknown): PullDraft | null {
+function pullDraft(v: unknown, program: ProgramKey): PullDraft | null {
   if (!isObj(v) || typeof v.date !== 'string' || !DAY.test(v.date)) return null;
-  const stage = int(v.stage, 0, STAGES.length - 1, -1);
+  const stage = int(v.stage, 0, PROGRAMS[program].length - 1, -1);
   const index = int(v.index, 1, 1000, -1);
   // Must still point at a set, even if the program changed since it was saved.
-  if (stage < 0 || resumePoint(STAGES[stage], index) !== index) return null;
+  if (stage < 0 || resumePoint(PROGRAMS[program][stage], index) !== index) return null;
   return { date: v.date, stage, index };
 }
 
@@ -92,6 +103,15 @@ function exerciseResults(v: unknown): ExerciseResults {
   return out;
 }
 
+function programState(v: Record<string, unknown>, program: ProgramKey): ProgramState {
+  return {
+    stage: int(v.stage, 0, PROGRAMS[program].length - 1, 0),
+    sessionsAtStage: int(v.sessionsAtStage, 0, 1000, 0),
+    log: dayLog(v.log),
+    draft: pullDraft(v.draft, program),
+  };
+}
+
 /** Turns anything into a valid Progress, keeping whatever parts are usable. */
 export function parseProgress(raw: unknown): Progress {
   const p = emptyProgress();
@@ -104,17 +124,15 @@ export function parseProgress(raw: unknown): Progress {
   if (isObj(raw.pull)) {
     p.pull.lowBar = raw.pull.lowBar === true;
     p.pull.placed = raw.pull.placed === true;
-    p.pull.stage = int(raw.pull.stage, 0, STAGES.length - 1, 0);
-    p.pull.sessionsAtStage = int(raw.pull.sessionsAtStage, 0, 1000, 0);
-    p.pull.log = dayLog(raw.pull.log);
+    Object.assign(p.pull, programState(raw.pull, 'pull'));
     if (Array.isArray(raw.pull.maxTests)) {
       p.pull.maxTests = raw.pull.maxTests
         .filter((t): t is MaxTest => isObj(t) && typeof t.date === 'string' && DAY.test(t.date) && typeof t.reps === 'number')
         .map((t) => ({ date: t.date, reps: int(t.reps, 0, 100, 0) }));
     }
-    p.pull.draft = pullDraft(raw.pull.draft);
     p.pull.results = exerciseResults(raw.pull.results);
   }
+  if (isObj(raw.dip)) p.dip = programState(raw.dip, 'dip');
   if (isObj(raw.prefs)) {
     p.prefs.sound = raw.prefs.sound !== false;
     p.prefs.voice = raw.prefs.voice === true;
@@ -160,29 +178,33 @@ export function completeKegel(p: Progress, day: string): { next: Progress; level
   return { next: { ...p, kegel: { level, sessionsAtLevel, log } }, leveledUp };
 }
 
-export function completePull(p: Progress, day: string): { next: Progress; ready: boolean } {
-  const u = p.pull;
+// The functions below work on either bar program.
+
+export function completePull(p: Progress, day: string, program: ProgramKey = 'pull'): { next: Progress; ready: boolean } {
+  const u = p[program];
   const sessionsAtStage = u.sessionsAtStage + (u.log[day] ? 0 : 1);
   const log = { ...u.log, [day]: (u.log[day] ?? 0) + 1 };
-  return { next: { ...p, pull: { ...u, sessionsAtStage, log, draft: null } }, ready: readyForNextStage(u.stage, sessionsAtStage) };
+  return { next: { ...p, [program]: { ...u, sessionsAtStage, log, draft: null } }, ready: readyForNextStage(u.stage, sessionsAtStage, program) };
 }
 
-/** Starts a pull-up stage from its first session. */
-export function setPullStage(p: Progress, stage: number): Progress {
-  return { ...p, pull: { ...p.pull, stage, sessionsAtStage: 0, draft: null, placed: true } };
+/** Starts a stage from its first session. */
+export function setPullStage(p: Progress, stage: number, program: ProgramKey = 'pull'): Progress {
+  const next: Progress = { ...p, [program]: { ...p[program], stage, sessionsAtStage: 0, draft: null } };
+  return program === 'pull' ? { ...next, pull: { ...next.pull, placed: true } } : next;
 }
 
-/** Remembers how far today's pull-up session got (step `index` was just reached). */
-export function savePullDraft(p: Progress, day: string, index: number): Progress {
-  const at = resumePoint(STAGES[p.pull.stage], index);
-  const draft = at === null ? null : { date: day, stage: p.pull.stage, index: at };
-  return { ...p, pull: { ...p.pull, draft } };
+/** Remembers how far today's session got (step `index` was just reached). */
+export function savePullDraft(p: Progress, day: string, index: number, program: ProgramKey = 'pull'): Progress {
+  const { stage } = p[program];
+  const at = resumePoint(PROGRAMS[program][stage], index);
+  const draft = at === null ? null : { date: day, stage, index: at };
+  return { ...p, [program]: { ...p[program], draft } };
 }
 
 /** Step to continue from, or null when there is nothing to resume today. */
-export function resumeIndex(p: Progress, day: string): number | null {
-  const d = p.pull.draft;
-  return d && d.date === day && d.stage === p.pull.stage ? d.index : null;
+export function resumeIndex(p: Progress, day: string, program: ProgramKey = 'pull'): number | null {
+  const { draft: d, stage } = p[program];
+  return d && d.date === day && d.stage === stage ? d.index : null;
 }
 
 /**

@@ -59,6 +59,13 @@ export function totalSessions(log: DayLog): number {
   return Object.values(log).reduce((a, b) => a + b, 0);
 }
 
+/** Sessions per day of two programs together. */
+export function mergeLogs(a: DayLog, b: DayLog): DayLog {
+  const out = { ...a };
+  for (const [day, n] of Object.entries(b)) out[day] = (out[day] ?? 0) + n;
+  return out;
+}
+
 /** `DD/MM` for short labels. */
 export function shortDate(key: string): string {
   return `${key.slice(8, 10)}/${key.slice(5, 7)}`;

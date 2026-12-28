@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BREAK_SECONDS, BREATH_IN, BREATH_OUT, BREATHS, buildKegelPhases, KEGEL_LEVELS, diagramState, kegelMinutes, kegelParts, partPreview, phaseAt, phaseScale, PREP_SECONDS, totalSeconds } from './kegel';
-import { buildPullSteps, countedReps, EXERCISES, formatDose, formatRest, PLACEMENT, placementStage, setTarget, STAGES } from './pullup';
+import { buildPullSteps, countedReps, EXERCISES, formatDose, formatRest, PLACEMENT, placementStage, PROGRAMS, setTarget, STAGES } from './pullup';
 
 describe('kegel', () => {
   const level = KEGEL_LEVELS[0];
@@ -75,9 +75,11 @@ describe('kegel', () => {
   });
 });
 
-describe('pull-up', () => {
+const ALL_STAGES = Object.values(PROGRAMS).flat();
+
+describe('bar programs', () => {
   it('puts a rest between sets but none at the very end', () => {
-    for (const stage of STAGES) {
+    for (const stage of ALL_STAGES) {
       const steps = buildPullSteps(stage);
       const work = steps.filter((s) => s.kind === 'work');
       expect(work).toHaveLength(stage.exercises.reduce((a, e) => a + e.sets, 0));
@@ -96,7 +98,7 @@ describe('pull-up', () => {
   });
 
   it('every exercise has exactly one of reps or hold', () => {
-    for (const stage of STAGES) for (const e of stage.exercises) expect(Boolean(e.reps) !== Boolean(e.hold)).toBe(true);
+    for (const stage of ALL_STAGES) for (const e of stage.exercises) expect(Boolean(e.reps) !== Boolean(e.hold)).toBe(true);
   });
 
   it('placement: the first "no" sets the stage, all "yes" gives the last one', () => {
@@ -109,7 +111,7 @@ describe('pull-up', () => {
   });
 
   it('every stage but the last has goals to check', () => {
-    expect(STAGES.map((s) => Boolean(s.goals?.length))).toEqual([true, true, true, false]);
+    for (const stages of Object.values(PROGRAMS)) expect(stages.map((s) => Boolean(s.goals?.length))).toEqual([true, true, true, false]);
   });
 
   it('set target: seconds, reps or the low end of a range', () => {
@@ -175,7 +177,7 @@ describe('muscles', () => {
 describe('core finisher', () => {
   it('ends every stage with core work, after all bar work', async () => {
     const { EXERCISES } = await import('./pullup');
-    for (const stage of STAGES) {
+    for (const stage of ALL_STAGES) {
       const flags = stage.exercises.map((e) => Boolean(EXERCISES[e.key].core));
       expect(flags[flags.length - 1]).toBe(true);
       expect(flags.indexOf(true)).toBe(flags.lastIndexOf(false) + 1);
@@ -192,6 +194,22 @@ describe('hands-free pull-up sets', () => {
     expect(countedReps({ key: 'row', sets: 1, reps: 8, rest: 0 })).toBe(8);
   });
   it('has a pace for every exercise counted in plain reps', () => {
-    for (const e of STAGES.flatMap((st) => st.exercises)) if (!e.hold && !e.tempo) expect(EXERCISES[e.key].pace).toBeGreaterThan(0);
+    for (const e of ALL_STAGES.flatMap((st) => st.exercises)) if (!e.hold && !e.tempo) expect(EXERCISES[e.key].pace).toBeGreaterThan(0);
+  });
+});
+
+describe('parallel bars', () => {
+  it('uses only parallel-bar exercises, and the pull-up program none', () => {
+    const flags = (p: keyof typeof PROGRAMS) => new Set(PROGRAMS[p].flatMap((s) => s.exercises).map((e) => Boolean(EXERCISES[e.key].parallel)));
+    expect([...flags('dip')]).toEqual([true]);
+    expect([...flags('pull')]).toEqual([false]);
+  });
+  it('keeps the hand on the bar and leans forward, never back', async () => {
+    const { DEMOS, DIP_BAR_Y } = await import('./demos');
+    for (const d of Object.values(DEMOS).filter((x) => x.view === 'bars'))
+      for (const { pose } of d.frames) {
+        expect(pose.hand[1]).toBe(DIP_BAR_Y);
+        expect(pose.shoulder[0]).toBeGreaterThan(pose.hip[0]);
+      }
   });
 });

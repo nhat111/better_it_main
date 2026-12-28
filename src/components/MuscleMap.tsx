@@ -29,7 +29,7 @@ const SILHOUETTE: Region[] = [
 
 const FRONT: Region[] = [
   { muscle: 'frontDelts', shapes: [E(-14, 23, 5, 5.5)], both: true },
-  { shapes: [P([-11, 21.5], [-0.8, 21.5], [-0.8, 31], [-8.5, 30.5])], both: true }, // chest
+  { muscle: 'chest', shapes: [P([-11, 21.5], [-0.8, 21.5], [-0.8, 31], [-8.5, 30.5])], both: true },
   { muscle: 'lats', shapes: [P([-12.6, 25], [-10.4, 24.5], [-9.6, 37], [-11.2, 41])], both: true },
   { muscle: 'core', shapes: [P([-4.8, 33], [4.8, 33], [4.6, 55.5], [-4.6, 55.5])] },
   { muscle: 'core', shapes: [P([-10.2, 37], [-6, 34], [-6, 55], [-8.4, 56])], both: true },
@@ -44,7 +44,7 @@ const BACK: Region[] = [
   { muscle: 'traps', shapes: [P([-1, 30], [-4.8, 27.5], [-1, 42])], both: true },
   { muscle: 'midback', shapes: [P([-1.6, 21.2], [-8.2, 23], [-7.4, 30.5], [-1.6, 28.6])], both: true },
   { muscle: 'lats', shapes: [P([-12.2, 25.5], [-8.6, 30.5], [-2, 44], [-6.4, 53.5], [-10.4, 43])], both: true },
-  { shapes: [E(-17, 33, 3, 6.8)], both: true }, // triceps
+  { muscle: 'triceps', shapes: [E(-17, 33, 3, 6.8)], both: true },
   { muscle: 'forearms', shapes: [E(-19.2, 50.5, 2.6, 7.2)], both: true },
   { muscle: 'glutes', shapes: [E(-5, 62.5, 4.8, 4.6)], both: true },
   { shapes: [E(-5.2, 79, 3.8, 9.5)], both: true }, // hamstrings

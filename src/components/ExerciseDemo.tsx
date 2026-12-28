@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CENTER_X, DEMOS, FLOOR_Y, HIGH_BAR_Y, LOW_BAR_FLOOR_Y, LOW_BAR_Y, lowBarDemo, mirror, poseAt, type Point, type Pose } from '../programs/demos';
+import { BOX_Y, CENTER_X, DEMOS, DIP_BAR_Y, FLOOR_Y, HIGH_BAR_Y, LOW_BAR_FLOOR_Y, LOW_BAR_Y, lowBarDemo, mirror, poseAt, type Point, type Pose } from '../programs/demos';
 import { emphasis, EXERCISE_MUSCLES, type MuscleKey, type MuscleTargets } from '../programs/muscles';
 import type { ExerciseKey } from '../programs/pullup';
 
@@ -54,12 +54,14 @@ function Arm({ s, e, h, t }: { s: Point; e: Point; h: Point; t: MuscleTargets })
   const mid = at(s, e, 0.52);
   const len = dist(s, e);
   const bi = tintOf(t, 'biceps');
+  const tri = tintOf(t, 'triceps');
   const fa = tintOf(t, 'forearms');
   return (
     <g>
       <Seg a={s} b={e} w={8} cls="d-skin-s" />
       <ellipse cx={mid[0]} cy={mid[1]} rx={len * 0.46} ry={4.6} transform={`rotate(${angle(s, e)} ${mid[0]} ${mid[1]})`} className="d-skin d-outline" />
       {bi && <ellipse cx={mid[0]} cy={mid[1]} rx={len * 0.38} ry={3.4} transform={`rotate(${angle(s, e)} ${mid[0]} ${mid[1]})`} className={bi} />}
+      {tri && <ellipse cx={mid[0]} cy={mid[1]} rx={len * 0.38} ry={3.4} transform={`rotate(${angle(s, e)} ${mid[0]} ${mid[1]})`} className={tri} />}
       <Seg a={e} b={h} w={8} cls="d-skin-s" />
       {fa && <Seg a={at(e, h, 0.12)} b={at(e, h, 0.78)} w={6} cls={`${fa}-s`} />}
       <circle cx={e[0]} cy={e[1]} r="3.9" className="d-skin" />
@@ -146,8 +148,9 @@ function FrontFigure({ p, band, t }: { p: Pose; band?: boolean; t: MuscleTargets
   );
 }
 
-function SideFigure({ p, t, prone }: { p: Pose; t: MuscleTargets; prone?: boolean }) {
-  const faceDeg = angle(p.shoulder, p.head) - 90;
+function SideFigure({ p, t, prone, upright }: { p: Pose; t: MuscleTargets; prone?: boolean; upright?: boolean }) {
+  // Upright, the hair covers the top and back of the head.
+  const faceDeg = angle(p.shoulder, p.head) - (upright ? 45 : 90);
   const shoe: Point = p.toe ?? [p.foot[0] + 1, p.foot[1] - 7]; // default: heel on floor, toes up
   const len = dist(p.shoulder, p.hip);
   const u: Point = [(p.hip[0] - p.shoulder[0]) / len, (p.hip[1] - p.shoulder[1]) / len];
@@ -158,20 +161,25 @@ function SideFigure({ p, t, prone }: { p: Pose; t: MuscleTargets; prone?: boolea
   const backTint = tintOf(t, 'midback') ?? tintOf(t, 'lats');
   const core = tintOf(t, 'core');
   const glutes = tintOf(t, 'glutes');
+  const chest = tintOf(t, 'chest');
+  const delts = upright ? tintOf(t, 'frontDelts') : null;
   const gl = add(p.hip, back, 3);
   return (
     <>
       <Leg hip={p.hip} knee={p.knee} foot={p.foot} shoe={shoe} />
       <Seg a={add(p.shoulder, back, 1)} b={add(p.hip, back, 0.5)} w={17} cls="d-skin-s" />
       <Seg a={p.shoulder} b={at(p.shoulder, p.head, 0.6)} w={8} cls="d-skin-s" />
+      {upright && <Seg a={at(p.hip, p.shoulder, 0.1)} b={at(p.hip, p.knee, 0.5)} w={15} cls="d-shorts-s" />}
       {backTint && <Seg a={add(p.shoulder, back, 6)} b={add(at(p.shoulder, p.hip, 0.75), back, 5)} w={7} cls={`${backTint}-s`} />}
       {glutes && <circle cx={gl[0]} cy={gl[1]} r="5" className={glutes} />}
       {core && <Seg a={add(at(p.shoulder, p.hip, 0.35), belly, 5)} b={add(at(p.shoulder, p.hip, 0.95), belly, 4)} w={4} cls={`${core}-s`} />}
+      {chest && <Seg a={add(at(p.shoulder, p.hip, 0.12), belly, 5)} b={add(at(p.shoulder, p.hip, 0.32), belly, 5)} w={7} cls={`${chest}-s`} />}
       <Head c={p.head} faceDeg={faceDeg} />
       <Arm s={p.shoulder} e={p.elbow} h={p.hand} t={t} />
       {/* Far arm in front (side plank: top hand on the hip) */}
       {p.elbow2 && p.hand2 && <Arm s={p.shoulder} e={p.elbow2} h={p.hand2} t={t} />}
       <circle cx={p.shoulder[0]} cy={p.shoulder[1]} r="5.8" className="d-skin d-outline" />
+      {delts && <circle cx={p.shoulder[0]} cy={p.shoulder[1]} r="4.4" className={delts} />}
     </>
   );
 }
@@ -185,12 +193,12 @@ export function ExerciseDemo({ exercise, name, lowBar = false, size = 'md' }: { 
   const targets = EXERCISE_MUSCLES[exercise];
   const ms = useClock(!still);
   const last = demo.frames[demo.frames.length - 1];
-  const lowering = size === 'thumb' && exercise === 'neg';
+  const lowering = size === 'thumb' && (exercise === 'neg' || exercise === 'dipNeg');
   const { pose, label } = lowering ? demo.frames[1] : still ? { pose: last.pose, label: last.label } : poseAt(demo, ms);
 
   return (
     <figure className={`demo demo-${size}`}>
-      <svg viewBox={demo.view === 'floor' ? '10 61 100 117' : size === 'thumb' ? (demo.view === 'front' ? '17 -1 86 92' : '6 56 104 111') : '0 0 120 140'} {...(bare ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `Minh họa: ${name}` })}>
+      <svg viewBox={demo.view === 'floor' ? '10 61 100 117' : demo.view === 'bars' && size === 'thumb' ? '6 14 108 115' : size === 'thumb' ? (demo.view === 'front' ? '17 -1 86 92' : '6 56 104 111') : '0 0 120 140'} {...(bare ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `Minh họa: ${name}` })}>
         {demo.view === 'front' ? (
           <>
             <path className="d-frame" d={`M14 140 V${HIGH_BAR_Y - 10} H106 V140`} />
@@ -204,6 +212,16 @@ export function ExerciseDemo({ exercise, name, lowBar = false, size = 'md' }: { 
           <>
             <line className="d-floor" x1="2" y1={FLOOR_Y + 2} x2="118" y2={FLOOR_Y + 2} />
             <SideFigure p={pose} t={targets} prone={demo.prone} />
+            <circle cx={pose.hand[0]} cy={pose.hand[1]} r="4.8" className="d-skin d-outline" />
+          </>
+        ) : demo.view === 'bars' ? (
+          <>
+            <line className="d-floor" x1="2" y1={FLOOR_Y + 2} x2="118" y2={FLOOR_Y + 2} />
+            <path className="d-frame" d={`M20 ${DIP_BAR_Y} V${FLOOR_Y + 2} M100 ${DIP_BAR_Y} V${FLOOR_Y + 2}`} />
+            {demo.box && <rect className="d-box" x="66" y={BOX_Y} width="26" height={FLOOR_Y + 2 - BOX_Y} rx="2" />}
+            <SideFigure p={pose} t={targets} prone upright />
+            {demo.band && <path className="d-band" d={`M50 ${DIP_BAR_Y} L${pose.knee[0] - 5} ${pose.knee[1] + 6} H${pose.knee[0] + 5} L72 ${DIP_BAR_Y}`} />}
+            <line className="d-bar" x1="12" y1={DIP_BAR_Y} x2="108" y2={DIP_BAR_Y} />
             <circle cx={pose.hand[0]} cy={pose.hand[1]} r="4.8" className="d-skin d-outline" />
           </>
         ) : (

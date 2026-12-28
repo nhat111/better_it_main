@@ -36,7 +36,8 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
           <Route path="kegel" element={<KegelPage />} />
-          <Route path="xa-don" element={<PullPage />} />
+          <Route path="xa-don" element={<PullPage key="pull" program="pull" />} />
+          <Route path="xa-kep" element={<PullPage key="dip" program="dip" />} />
           <Route path="tien-do" element={<ProgressPage />} />
           <Route path="cai-dat" element={<SettingsPage />} />
           <Route path="*" element={<NotFound />} />

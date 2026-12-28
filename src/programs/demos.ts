@@ -37,12 +37,15 @@ export interface Keyframe {
   label: string;
 }
 
+// 'bars': on parallel bars, seen from the side, facing right.
 // 'side': under a low bar (row). 'floor': on the floor, no bar (planks).
-export type View = 'front' | 'side' | 'floor';
+export type View = 'front' | 'side' | 'floor' | 'bars';
 
 export interface Demo {
   view: View;
   band?: boolean;
+  /** 'bars' view: a box under the feet. */
+  box?: boolean;
   /** Side/floor view: belly faces the floor (plank) rather than the ceiling. */
   prone?: boolean;
   frames: Keyframe[];
@@ -52,6 +55,9 @@ export const CENTER_X = 60;
 export const HIGH_BAR_Y = 22;
 export const LOW_BAR_Y = 76;
 export const FLOOR_Y = 134;
+export const DIP_BAR_Y = 72;
+/** Top of the box used for foot-supported dips. */
+export const BOX_Y = 119;
 
 /** Shift a pose vertically (body rising or sinking as one piece). */
 const up = (p: Pose, dy: number, keepHands = true): Pose => {
@@ -125,7 +131,100 @@ const HOLLOW: Pose = {
 };
 const HOLLOW_BREATH: Pose = { ...HOLLOW, knee: [40, 126.8], foot: [23, 122.5], toe: [18, 120.5], head: [89, 118.8] };
 
+// Parallel bars, side view: hand fixed on the bar, elbow travelling back, chest a little forward.
+const DIP_HAND: Point = [61, DIP_BAR_Y];
+const DIP_UP: Pose = {
+  head: [65, 27], shoulder: [61, 42], elbow: [59, 57], hand: DIP_HAND,
+  hip: [57, 72], knee: [60, 94], foot: [44, 107], toe: [39, 111],
+};
+const DIP_MID: Pose = {
+  head: [69, 37], shoulder: [64, 51.5], elbow: [53, 59], hand: DIP_HAND,
+  hip: [56, 81], knee: [60, 103], foot: [43, 114], toe: [38, 118],
+};
+const DIP_DOWN: Pose = {
+  head: [74, 47], shoulder: [67, 61], elbow: [52, 60], hand: DIP_HAND,
+  hip: [55, 89], knee: [60, 111], foot: [42, 120], toe: [37, 124],
+};
+const legsDown = (p: Pose): Pose => ({ ...p, knee: [58, p.hip[1] + 22], foot: [55, p.hip[1] + 44], toe: [61, p.hip[1] + 47] });
+const SUPPORT = legsDown(DIP_UP);
+const SUPPORT_BREATH: Pose = { ...SUPPORT, head: [65, 27.8], shoulder: [61, 42.6] };
+// Shoulders shrugged to the ears: the whole body sinks while the arms stay straight.
+const SHRUG: Pose = legsDown({ ...DIP_UP, head: [65, 31], shoulder: [61, 48], elbow: [59.5, 60], hip: [57, 78] });
+const FOOT_ON_BOX = { foot: [76, 114] as Point, toe: [83, 116] as Point };
+const DIP_FOOT_UP: Pose = { ...DIP_UP, ...FOOT_ON_BOX, knee: [73, 91] };
+const DIP_FOOT_DOWN: Pose = { ...DIP_DOWN, ...FOOT_ON_BOX, knee: [77, 92] };
+const TUCK: Pose = { ...DIP_UP, hip: [58, 73], knee: [79, 67], foot: [77, 89], toe: [83, 92] };
+const TUCK_BREATH: Pose = { ...TUCK, knee: [79, 68], foot: [77, 90], toe: [83, 93] };
+const LEGS_OUT: Pose = { ...DIP_UP, hip: [58, 73], knee: [80, 74], foot: [102, 75], toe: [106, 70] };
+
 export const DEMOS: Record<ExerciseKey, Demo> = {
+  support: {
+    view: 'bars',
+    frames: [
+      { pose: SUPPORT, ms: 1500, hold: 300, label: 'Tay thẳng, ấn vai xuống xa tai' },
+      { pose: SUPPORT_BREATH, ms: 1500, hold: 300, label: 'Siết bụng, thở đều' },
+    ],
+  },
+  barScap: {
+    view: 'bars',
+    frames: [
+      { pose: SHRUG, ms: 800, hold: 600, label: 'Để vai nhô lên tai, tay thẳng' },
+      { pose: SUPPORT, ms: 700, hold: 900, label: 'Ấn vai xuống, người nhích lên' },
+    ],
+  },
+  dipFoot: {
+    view: 'bars',
+    box: true,
+    frames: [
+      { pose: DIP_FOOT_UP, ms: 1000, hold: 400, label: 'Đẩy lên thẳng tay' },
+      { pose: DIP_FOOT_DOWN, ms: 1600, hold: 400, label: 'Hạ chậm, chân đỡ một phần' },
+    ],
+  },
+  dipNeg: {
+    view: 'bars',
+    frames: [
+      { pose: DIP_UP, ms: 900, hold: 800, label: 'Bắt đầu: chống thẳng tay' },
+      { pose: DIP_MID, ms: 2500, hold: 0, label: 'Hạ thật chậm… 3, 4' },
+      { pose: DIP_DOWN, ms: 2500, hold: 700, label: 'Hạ thật chậm… 5, khuỷu vuông góc' },
+    ],
+  },
+  dipBand: {
+    view: 'bars',
+    band: true,
+    frames: [
+      { pose: DIP_UP, ms: 900, hold: 400, label: 'Đẩy lên thẳng tay' },
+      { pose: DIP_DOWN, ms: 1600, hold: 400, label: 'Hạ chậm, dây đỡ một phần' },
+    ],
+  },
+  dip: {
+    view: 'bars',
+    frames: [
+      { pose: DIP_UP, ms: 900, hold: 500, label: 'Đẩy lên thẳng tay' },
+      { pose: DIP_MID, ms: 800, hold: 0, label: 'Ngả người tới, khuỷu ra sau' },
+      { pose: DIP_DOWN, ms: 800, hold: 400, label: 'Khuỷu gập vuông góc thì dừng' },
+    ],
+  },
+  kneeRaise: {
+    view: 'bars',
+    frames: [
+      { pose: SUPPORT, ms: 1300, hold: 400, label: 'Hạ chân chậm, không đung đưa' },
+      { pose: TUCK, ms: 800, hold: 500, label: 'Thở ra, co gối ngang hông' },
+    ],
+  },
+  tuckHold: {
+    view: 'bars',
+    frames: [
+      { pose: TUCK, ms: 1400, hold: 300, label: 'Giữ gối ngang hông' },
+      { pose: TUCK_BREATH, ms: 1400, hold: 300, label: 'Ấn vai xuống, thở đều' },
+    ],
+  },
+  legRaise: {
+    view: 'bars',
+    frames: [
+      { pose: SUPPORT, ms: 1500, hold: 400, label: 'Hạ chân chậm, không đung đưa' },
+      { pose: LEGS_OUT, ms: 1000, hold: 400, label: 'Thở ra, nâng chân thẳng ra trước' },
+    ],
+  },
   plankKnee: {
     view: 'floor',
     prone: true,

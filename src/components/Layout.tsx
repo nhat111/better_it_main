@@ -7,7 +7,7 @@ import { UpdateBanner } from './UpdateBanner';
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: vi.nav.home, icon: 'home' },
   { to: '/kegel', label: vi.nav.kegel, icon: 'pulse' },
-  { to: '/xa-don', label: vi.nav.pull, icon: 'bar' },
+  { to: '/xa-don', label: vi.nav.bars, icon: 'bar' },
   { to: '/tien-do', label: vi.nav.progress, icon: 'chart' },
 ];
 
@@ -39,7 +39,7 @@ export function Layout() {
       </main>
       <nav className="tabbar" aria-label="Điều hướng chính">
         {TABS.map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.to === '/'} className="tab">
+          <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => `tab${isActive || (t.to === '/xa-don' && pathname === '/xa-kep') ? ' active' : ''}`}>
             <Icon name={t.icon} />
             <span>{t.label}</span>
           </NavLink>
