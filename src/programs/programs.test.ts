@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BREATH_IN, BREATH_OUT, BREATHS, buildKegelPhases, KEGEL_LEVELS, diagramState, kegelMinutes, kegelParts, partPreview, phaseAt, phaseScale, totalSeconds } from './kegel';
-import { buildPullSteps, formatDose, formatRest, PLACEMENT, placementStage, setTarget, spokenName, STAGES } from './pullup';
+import { BREAK_SECONDS, BREATH_IN, BREATH_OUT, BREATHS, buildKegelPhases, KEGEL_LEVELS, diagramState, kegelMinutes, kegelParts, partPreview, phaseAt, phaseScale, PREP_SECONDS, totalSeconds } from './kegel';
+import { buildPullSteps, countedReps, EXERCISES, formatDose, formatRest, PLACEMENT, placementStage, setTarget, speechSeconds, spokenName, STAGES } from './pullup';
 
 describe('kegel', () => {
   const level = KEGEL_LEVELS[0];
@@ -14,7 +14,7 @@ describe('kegel', () => {
     expect(phases.filter((p) => p.type === 'breatheIn')).toHaveLength(BREATHS);
     expect(phases.filter((p) => p.type === 'break')).toHaveLength(2);
     expect(phases.some((p) => p.part === 'elevator')).toBe(false);
-    expect(totalSeconds(phases)).toBe(3 + 10 * 6 + 8 + 10 * 2 + 8 + BREATHS * (BREATH_IN + BREATH_OUT));
+    expect(totalSeconds(phases)).toBe(PREP_SECONDS + 10 * 6 + BREAK_SECONDS + 10 * 2 + BREAK_SECONDS + BREATHS * (BREATH_IN + BREATH_OUT));
   });
 
   it('adds the elevator from level 3, in the right order', () => {
@@ -46,8 +46,8 @@ describe('kegel', () => {
   });
 
   it('locates the phase for an elapsed time', () => {
-    expect(phaseAt(phases, 0)).toEqual({ index: 0, remaining: 3, fraction: 0 });
-    expect(phaseAt(phases, 4.5)).toMatchObject({ index: 1, remaining: 1.5, fraction: 0.5 });
+    expect(phaseAt(phases, 0)).toEqual({ index: 0, remaining: PREP_SECONDS, fraction: 0 });
+    expect(phaseAt(phases, PREP_SECONDS + 1.5)).toMatchObject({ index: 1, remaining: 1.5, fraction: 0.5 });
     expect(phaseAt(phases, totalSeconds(phases))).toBeNull();
   });
 
@@ -186,6 +186,27 @@ describe('core finisher', () => {
       const steps = buildPullSteps(stage);
       const last = steps[steps.length - 1];
       expect(last.kind === 'work' && EXERCISES[last.exercise.key].core).toBe(true);
+    }
+  });
+});
+
+describe('hands-free pull-up sets', () => {
+  it('counts to the high end of a range', () => {
+    expect(countedReps({ key: 'pull', sets: 1, reps: '1–2', rest: 0 })).toBe(2);
+    expect(countedReps({ key: 'row', sets: 1, reps: 8, rest: 0 })).toBe(8);
+  });
+  it('has a pace for every exercise counted in plain reps', () => {
+    for (const e of STAGES.flatMap((st) => st.exercises)) if (!e.hold && !e.tempo) expect(EXERCISES[e.key].pace).toBeGreaterThan(0);
+  });
+  it('fits the next exercise\'s instructions into the rest before it', () => {
+    for (const stage of STAGES) {
+      const steps = buildPullSteps(stage);
+      steps.forEach((s, i) => {
+        if (s.kind !== 'rest' || steps[i + 1].exerciseIndex === s.exerciseIndex) return;
+        const { cue, lowBar } = EXERCISES[s.next.key];
+        // 16 words of framing; the "10 seconds left" cue would cut in after that.
+        expect(speechSeconds(`${cue} ${lowBar ?? ''}`) + 7).toBeLessThanOrEqual(s.seconds - 10);
+      });
     }
   });
 });

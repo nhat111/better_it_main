@@ -45,6 +45,9 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
   `EXERCISES[k].core` and render in the `floor` demo view.
 - `src/programs/muscles.ts` muscles per exercise (primary/secondary); `MuscleMap` (front/back body
   map) and `MuscleChips` render them. Keep muscle claims standard and conservative.
+- Hands-free (`prefs.handsFree`, on by default): after one tap `usePullSession` runs warm-up, every set (holds timed,
+  reps counted at `Exercise.pace`), rests and cool-down by itself. The next exercise is explained during the rest before it.
+  Never add a step that needs a tap mid-session; every timer can be paused, and sets pause when the page is hidden.
 - `src/lib/speech.ts` opt-in spoken cues (`prefs.voice`, off by default) with the phone's Vietnamese voice;
   texts in `vi.voice`. Beeps must stay sufficient on their own.
 - `src/lib/device.ts` beep, vibrate, screen wake lock

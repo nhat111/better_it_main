@@ -1,5 +1,5 @@
 import { getProgress } from '../storage/progress';
-import { stopSpeaking } from './speech';
+import { stopSpeaking, unlockSpeech } from './speech';
 
 // Short tones for phase changes. Browsers only allow audio after a user
 // gesture, and every session starts from a button tap, so that is satisfied.
@@ -124,6 +124,8 @@ export function audioFocus(on: boolean): void {
 export function sessionActive(on: boolean): void {
   keepAwake(on);
   audioFocus(on);
-  if (on) beep(TONE.start);
-  else stopSpeaking();
+  if (on) {
+    beep(TONE.start);
+    unlockSpeech();
+  } else stopSpeaking();
 }

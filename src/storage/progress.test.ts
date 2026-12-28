@@ -8,6 +8,10 @@ describe('parseProgress', () => {
     expect(parseProgress('x')).toEqual(emptyProgress());
   });
 
+  it('is hands-free unless it was turned off', () => {
+    expect(parseProgress({ prefs: {} }).prefs.handsFree).toBe(true);
+    expect(parseProgress({ prefs: { handsFree: false } }).prefs.handsFree).toBe(false);
+  });
   it('keeps the voice off unless it was turned on', () => {
     expect(parseProgress({ prefs: {} }).prefs.voice).toBe(false);
     expect(parseProgress({ prefs: { voice: 'yes' } }).prefs.voice).toBe(false);

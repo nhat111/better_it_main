@@ -58,14 +58,17 @@ export function useKegelSession(level: KegelLevel, onComplete: () => void) {
         if (tone) beep(tone);
         // One-second flicks are too fast to say; the beeps carry the rhythm.
         const next = phases[p.index + 1]?.part;
-        if (t === 'break' && next) speak(vi.voice.nextPart(vi.kegel.partNames[next]));
+        const first = phases[p.index].rep === 1 && t in vi.voice.kegelFirst;
+        if (t === 'prep') speak(vi.voice.kegelPrep(vi.kegel.posture[level.posture]));
+        else if (t === 'break' && next) speak(`${vi.voice.nextPart(vi.kegel.partNames[next])}. ${vi.voice.kegelPart[next]}`);
+        else if (first) speak(vi.voice.kegelFirst[t as keyof typeof vi.voice.kegelFirst]);
         else if (t !== 'flick' && t !== 'flickRelax') speak(vi.kegel.phase[t]);
         if (isSqueeze(t)) vibrate(40);
       }
       setPos(p);
       rafRef.current = requestAnimationFrame((t) => frameRef.current(t));
     },
-    [phases, cleanup],
+    [phases, level, cleanup],
   );
   useEffect(() => {
     frameRef.current = frame;

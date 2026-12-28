@@ -31,8 +31,10 @@ export const KEGEL_LEVELS: readonly KegelLevel[] = [
 /** Training days at a level before the next one unlocks (7 level-ups take 6 weeks at the least). */
 export const KEGEL_DAYS_TO_LEVEL_UP = 6;
 
-export const PREP_SECONDS = 3;
-export const BREAK_SECONDS = 8;
+/** Long enough to put the phone down and get into position. */
+export const PREP_SECONDS = 10;
+/** Long enough to hear what the next part is. */
+export const BREAK_SECONDS = 10;
 /** Elevator: full release at the end of each rep (step length is per level). */
 export const ELEVATOR_RELEASE = 4;
 /** Relaxation: slow belly breaths, inhale / exhale seconds. */
