@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BREATH_IN, BREATH_OUT, BREATHS, buildKegelPhases, KEGEL_LEVELS, diagramState, kegelMinutes, kegelParts, partPreview, phaseAt, phaseScale, totalSeconds } from './kegel';
-import { buildPullSteps, formatDose, formatRest, PLACEMENT, placementStage, setTarget, STAGES } from './pullup';
+import { buildPullSteps, formatDose, formatRest, PLACEMENT, placementStage, setTarget, spokenName, STAGES } from './pullup';
 
 describe('kegel', () => {
   const level = KEGEL_LEVELS[0];
@@ -118,6 +118,11 @@ describe('pull-up', () => {
     expect(setTarget({ key: 'pull', sets: 1, reps: '1–2', rest: 0 })).toBe(1);
   });
 
+  it('spoken names drop the English gloss', () => {
+    expect(spokenName({ key: 'neg', sets: 1, reps: 3, rest: 0 })).toBe('Hạ chậm');
+    for (const stage of STAGES) for (const e of stage.exercises) expect(spokenName(e)).not.toMatch(/[()]/);
+  });
+
   it('formats doses and rests', () => {
     expect(formatDose(STAGES[0].exercises[0])).toBe('3×20s');
     expect(formatDose(STAGES[0].exercises[1])).toBe('3×8');
@@ -143,6 +148,17 @@ describe('exercise demos', () => {
         expect(poseAt(d, t + 1).pose).toEqual(f.hold > 1 ? f.pose : expect.anything());
         t += f.hold;
       }
+    }
+  });
+});
+
+describe('low bar demos', () => {
+  it('keep the feet above the floor and leave other exercises alone', async () => {
+    const { DEMOS, LOW_BAR_FLOOR_Y, lowBarDemo } = await import('./demos');
+    for (const d of Object.values(DEMOS)) {
+      const low = lowBarDemo(d);
+      if (d.view !== 'front') expect(low).toBe(d);
+      else for (const f of low.frames) expect(f.pose.foot[1]).toBeLessThan(LOW_BAR_FLOOR_Y - 3);
     }
   });
 });

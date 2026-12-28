@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { vi } from '../i18n/vi';
 import { dayKey } from '../lib/date';
+import { speak, stopSpeaking, useHasVoice } from '../lib/speech';
 import { checkForUpdate } from '../registerSW';
 import { exportProgress, importProgress, resetProgress, update, useProgress } from '../storage/progress';
 
@@ -10,6 +11,13 @@ export function SettingsPage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const hasVoice = useHasVoice();
+
+  const setVoice = (voice: boolean) => {
+    update((p) => ({ ...p, prefs: { ...p.prefs, voice } }));
+    if (voice) speak(vi.voice.sample);
+    else stopSpeaking();
+  };
   const setSound = (sound: boolean) => update((p) => ({ ...p, prefs: { ...p.prefs, sound } }));
 
   const download = () => {
@@ -62,6 +70,14 @@ export function SettingsPage() {
             <button aria-pressed={!prefs.sound} onClick={() => setSound(false)}>{vi.settings.soundOff}</button>
           </div>
         </div>
+        <div className="row-between">
+          <span>{vi.settings.voice}</span>
+          <div className="segmented" role="group" aria-label={vi.settings.voice}>
+            <button aria-pressed={prefs.voice && hasVoice} disabled={!hasVoice} onClick={() => setVoice(true)}>{vi.settings.soundOn}</button>
+            <button aria-pressed={!prefs.voice || !hasVoice} onClick={() => setVoice(false)}>{vi.settings.soundOff}</button>
+          </div>
+        </div>
+        {(prefs.voice || !hasVoice) && <p className="muted small">{hasVoice ? vi.settings.voiceHelp : vi.settings.voiceMissing}</p>}
       </section>
 
       <section className="card stack">

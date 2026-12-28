@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DayGrid } from '../components/DayGrid';
 import { ExerciseDemo } from '../components/ExerciseDemo';
 import { vi } from '../i18n/vi';
-import { dayKey, shortDate, streak, totalSessions } from '../lib/date';
+import { dayKey, lastDays, shortDate, streak, totalSessions } from '../lib/date';
 import { EXERCISES, STAGES, type ExerciseKey } from '../programs/pullup';
 import { bestSet, removeLastMaxTest, update, useProgress } from '../storage/progress';
 import { useToday } from '../lib/useToday';
@@ -50,7 +50,7 @@ export function ProgressPage() {
 
       <section className="card">
         <h2 className="h2">{vi.progress.calendar}</h2>
-        <DayGrid kegel={kegel.log} pull={pull.log} today={today} days={28} />
+        <DayGrid kegel={kegel.log} pull={pull.log} today={today} days={lastDays(today, 28)} />
         <p className="legend">
           <span><i className="d1" />{vi.progress.legend.one}</span>
           <span><i className="d2" />{vi.progress.legend.more}</span>

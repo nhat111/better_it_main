@@ -29,9 +29,11 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
 - Progression: a Kegel level needs 6 training days, a pull-up stage 6 sessions and then the user
   confirms `Stage.goals` (never automatic); only the first session of a
   day counts (`completeKegel` / `completePull`), every session is still logged.
+- Home shows this week in `DayGrid` (also the 28-day calendar on Tiến độ); `nextPullDay` suggests the next pull-up day, ringed there (rest day between, 3 per 7 days).
 - Theme: `prefs.theme` auto/light/dark sets `data-theme` on <html> (`src/lib/theme.ts`).
 - Pull-up beginners: `PLACEMENT` questions suggest a starting stage (`PlacementCheck`, until `pull.placed`),
-  `WARMUP` plays before the first set, each exercise has an `easier` version and a common `mistake`.
+  `WARMUP` plays before the first set (`COOLDOWN` stretches are offered after the session is saved), each exercise has an `easier` version and a common `mistake`;
+  with `pull.lowBar` on (user's bar is too low), bar hangs show a `lowBar` tip and `lowBarDemo` bends the figure's knees. Keep these short: the trainer must fit a 375×667 screen.
 - Set results: every pull-up set is saved in `pull.results` (`recordSet`; reps, or seconds for holds) and can be
   corrected during the rest (`LastSetStepper`). Exercises with `tempo` offer a counted mode (lowering/climbing).
 - `src/session/` `useKegelSession` (auto-pauses when the page is hidden), `usePullSession` (5 s prep before
@@ -43,6 +45,8 @@ pull-up program. Same stack and conventions as KoDevTalk (github.com/nhat111/kor
   `EXERCISES[k].core` and render in the `floor` demo view.
 - `src/programs/muscles.ts` muscles per exercise (primary/secondary); `MuscleMap` (front/back body
   map) and `MuscleChips` render them. Keep muscle claims standard and conservative.
+- `src/lib/speech.ts` opt-in spoken cues (`prefs.voice`, off by default) with the phone's Vietnamese voice;
+  texts in `vi.voice`. Beeps must stay sufficient on their own.
 - `src/lib/device.ts` beep, vibrate, screen wake lock
 - `sw/sw.js` service worker template; `vite.config.ts` injects precache list + version
 - `scripts/make_icons.py` renders `public/icons/*`

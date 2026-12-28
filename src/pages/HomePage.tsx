@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { InstallHint } from '../components/InstallHint';
 import { PostureIcon } from '../components/KegelDiagram';
 import { vi } from '../i18n/vi';
-import { activeDays, addDays, dayKey, streak } from '../lib/date';
+import { activeDays, dayKey, nextPullDay, streak, weekOf } from '../lib/date';
 import { KEGEL_LEVELS, kegelMinutes } from '../programs/kegel';
 import { type ExerciseKey, STAGES, stageMinutes } from '../programs/pullup';
 import { resumeIndex, useProgress } from '../storage/progress';
@@ -25,7 +25,8 @@ export function HomePage() {
   const pullWeek = activeDays(pull.log, today, 7);
   const kStreak = streak(kegel.log, today);
 
-  const pullStatus = vi.home.pullToday(Boolean(pull.log[key]), Boolean(pull.log[dayKey(addDays(today, -1))]), pullWeek);
+  const next = nextPullDay(pull.log, today);
+  const pullStatus = vi.home.pullStatus(Boolean(pull.log[key]), dayKey(next) === key ? null : vi.weekdays[next.getDay()]);
 
   return (
     <div className="page">
@@ -34,7 +35,7 @@ export function HomePage() {
         {kStreak > 0 && <span className="chip warm"><Icon name="flame" size={16} />{vi.home.streak(kStreak)}</span>}
       </div>
 
-      <DayGrid kegel={kegel.log} pull={pull.log} today={today} days={7} />
+      <DayGrid kegel={kegel.log} pull={pull.log} today={today} days={weekOf(today)} plan={next} />
 
       <Link to="/kegel" className="program program-kegel">
         <div className="program-text">
@@ -54,7 +55,7 @@ export function HomePage() {
           <span className="small">{resumeIndex(progress, key) !== null ? vi.pull.resume : pullStatus} · {vi.home.minutes(stageMinutes(stage))}</span>
           <Dots n={pullWeek} label={vi.home.pullWeek(pullWeek)} />
         </div>
-        <div className="program-scene"><ExerciseDemo exercise={STAGE_SCENE[pull.stage]} name="" size="scene" /></div>
+        <div className="program-scene"><ExerciseDemo exercise={STAGE_SCENE[pull.stage]} name="" lowBar={pull.lowBar} size="scene" /></div>
         <span className="program-go"><Icon name="play" size={20} /></span>
       </Link>
 

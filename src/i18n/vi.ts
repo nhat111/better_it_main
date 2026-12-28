@@ -16,15 +16,9 @@ export const vi = {
   home: {
     title: 'Hôm nay',
     kegelToday: (n: number) => `${n}/3 buổi hôm nay`,
-    pullWeek: (n: number) => `${n}/3 buổi tuần này`,
-    pullToday: (trainedToday: boolean, trainedYesterday: boolean, week: number) =>
-      trainedToday
-        ? 'Đã tập, mai nghỉ'
-        : trainedYesterday
-          ? 'Hôm nay nghỉ xà'
-          : week >= 3
-            ? 'Đủ buổi, nghỉ được'
-            : 'Hôm nay tập xà',
+    pullWeek: (n: number) => `${n}/3 buổi trong 7 ngày`,
+    /** `next` is the weekday of the next suggested session; null when it is today. */
+    pullStatus: (trainedToday: boolean, next: string | null) => (next ? `${trainedToday ? 'Đã tập · ' : ''}Buổi tới ${next}` : 'Hôm nay tập xà'),
     streak: (n: number) => `${n} ngày liền`,
     minutes: (m: number) => `${m} phút`,
     disclaimer:
@@ -101,6 +95,10 @@ export const vi = {
     tooHard: 'Khó quá?',
     showCue: 'Xem cách tập',
     easier: 'Cách nhẹ hơn',
+    lowBar: 'Xà thấp',
+    myBar: 'Xà của bạn',
+    barHigh: 'Đủ cao',
+    barLow: 'Thấp',
     mistake: 'Lỗi hay gặp',
     readyTitle: (n: number) => `Sẵn sàng lên giai đoạn ${n}?`,
     readyHelp: 'Khi làm được hết:',
@@ -127,8 +125,23 @@ export const vi = {
     reps: 'lần',
     repsTempo: (s: number) => `lần · hạ ${s} giây mỗi lần`,
     done: 'Xong buổi xà đơn!',
-    doneCue: 'Giãn cơ lưng, vai 3–5 phút. Nghỉ ít nhất 1 ngày trước buổi sau.',
+    doneCue: 'Đã lưu. Nghỉ ít nhất 1 ngày trước buổi sau.',
+    stretch: 'Giãn cơ 3 phút',
+    cooldownLabel: (i: number, n: number) => `Giãn cơ · ${i}/${n}`,
+    stretched: 'Xong giãn cơ.',
     notCounted: 'Mỗi ngày chỉ tính 1 buổi.',
+  },
+  // Spoken cues: short, no symbols.
+  voice: {
+    nextPart: (name: string) => `Nghỉ ngắn. Tiếp theo, ${name}`,
+    set: (set: number, name: string, hold?: number, reps?: number | string) =>
+      `Hiệp ${set}. ${name}, ${hold ? `${hold} giây` : `${String(reps).replace('–', ' đến ')} lần`}`,
+    prepare: 'Chuẩn bị',
+    hold: 'Bắt đầu giữ',
+    lower: (rep: number) => `Hạ chậm, lần ${rep}`,
+    rest: (s: number) => `Nghỉ ${s} giây`,
+    tenLeft: (name: string) => `Còn 10 giây. Tiếp theo, ${name}`,
+    sample: 'Đã bật giọng đọc hướng dẫn.',
   },
   placement: {
     eyebrow: (i: number, n: number) => `Chọn điểm bắt đầu · Câu ${i}/${n}`,
@@ -164,6 +177,7 @@ export const vi = {
     calendar: '28 ngày qua',
     legend: { one: 'Kegel 1 buổi', more: '2+ buổi', pull: 'Xà đơn' },
     dayLabel: (date: string, kegel: number, pull: number) => `${date}: ${kegel} buổi Kegel, ${pull} buổi xà đơn`,
+    planned: 'nên tập xà',
     streak: 'ngày liền',
     kegelTotal: 'buổi Kegel',
     pullTotal: 'buổi xà',
@@ -188,6 +202,9 @@ export const vi = {
     sound: 'Âm báo',
     soundOn: 'Bật',
     soundOff: 'Tắt',
+    voice: 'Giọng đọc',
+    voiceHelp: 'Nên đeo tai nghe ở nơi đông người.',
+    voiceMissing: 'Máy chưa có giọng tiếng Việt. Cài thêm trong phần Chuyển văn bản thành giọng nói.',
     dataTitle: 'Dữ liệu của bạn',
     dataHelp: 'Chỉ lưu trên máy này. Đổi máy thì sao lưu ra file.',
     exportBtn: 'Sao lưu',
