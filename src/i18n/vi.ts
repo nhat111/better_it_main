@@ -74,7 +74,7 @@ export const vi = {
   },
   dip: {
     noteMax: 'Hít được 8 lần sạch liên tục là sẵn sàng cho giáo án trung cấp.',
-    kit: ['Xà kép chắc', 'Bục vững', 'Sàn trống'],
+    kit: ['Khung đứng vững', 'Bục vững', 'Sàn trống'],
     climbing: 'Lên lại',
     lowerCue: 'Hạ thật chậm theo tiếng bíp, đến khi khuỷu vuông góc.',
     climbCue: 'Đặt chân xuống bục, bước lên chống thẳng tay. Nghe bíp thì rời chân và hạ tiếp.',

@@ -37,7 +37,7 @@ export interface Keyframe {
   label: string;
 }
 
-// 'bars': on parallel bars, seen from the side, facing right.
+// 'bars': on the dip handles of a power tower, seen from the side, facing away from it (right).
 // 'side': under a low bar (row). 'floor': on the floor, no bar (planks).
 export type View = 'front' | 'side' | 'floor' | 'bars';
 

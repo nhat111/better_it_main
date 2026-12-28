@@ -217,11 +217,14 @@ export function ExerciseDemo({ exercise, name, lowBar = false, size = 'md' }: { 
         ) : demo.view === 'bars' ? (
           <>
             <line className="d-floor" x1="2" y1={FLOOR_Y + 2} x2="118" y2={FLOOR_Y + 2} />
-            <path className="d-frame" d={`M20 ${DIP_BAR_Y} V${FLOOR_Y + 2} M100 ${DIP_BAR_Y} V${FLOOR_Y + 2}`} />
+            {/* Power tower: upright with its foot and brace, back pad, and the handle (drawn over the figure) */}
+            <path className="d-frame d-tower" d={`M28 0 V${FLOOR_Y} M12 ${FLOOR_Y} H60 M28 108 Q44 108 48 ${FLOOR_Y}`} />
+            <path className="d-frame" d={`M28 ${DIP_BAR_Y - 7} H40 M28 ${DIP_BAR_Y + 14} L40 ${DIP_BAR_Y}`} />
+            <rect className="d-pad" x="39" y={DIP_BAR_Y - 14} width="7" height="15" rx="3" />
             {demo.box && <rect className="d-box" x="66" y={BOX_Y} width="26" height={FLOOR_Y + 2 - BOX_Y} rx="2" />}
             <SideFigure p={pose} t={targets} prone upright />
-            {demo.band && <path className="d-band" d={`M50 ${DIP_BAR_Y} L${pose.knee[0] - 5} ${pose.knee[1] + 6} H${pose.knee[0] + 5} L72 ${DIP_BAR_Y}`} />}
-            <line className="d-bar" x1="12" y1={DIP_BAR_Y} x2="108" y2={DIP_BAR_Y} />
+            {demo.band && <path className="d-band" d={`M47 ${DIP_BAR_Y} L${pose.knee[0] - 5} ${pose.knee[1] + 6} H${pose.knee[0] + 5} L53 ${DIP_BAR_Y}`} />}
+            <line className="d-bar" x1="28" y1={DIP_BAR_Y} x2="86" y2={DIP_BAR_Y} />
             <circle cx={pose.hand[0]} cy={pose.hand[1]} r="4.8" className="d-skin d-outline" />
           </>
         ) : (

@@ -1,6 +1,8 @@
 import type { Exercise, Stage } from './pullup';
 
-// Parallel-bar (dip) program for beginners. Same shape as the pull-up program,
+// Parallel-bar (dip) program for beginners. Written for a free-standing power
+// tower: two short handles open at the front, a back pad and a pull-up bar on
+// top. It works on long parallel bars too. Same shape as the pull-up program,
 // so both share the trainer, results, voice and progression rules.
 
 export type DipKey =
@@ -14,7 +16,7 @@ export const DIP_EXERCISES: Record<DipKey, Exercise> = {
   support: {
     name: 'Chống thẳng tay',
     parallel: true,
-    cue: 'Hai tay nắm hai xà, duỗi thẳng tay nhấc người lên. Ấn vai xuống xa tai, ngực mở, siết bụng, thở đều.',
+    cue: 'Đứng quay lưng vào khung, nắm hai tay cầm, duỗi thẳng tay nhấc người lên. Ấn vai xuống xa tai, ngực mở, siết bụng, thở đều.',
     easier: 'Để mũi chân chạm bục hoặc sàn, đỡ bớt sức nặng.',
     mistake: 'Để vai nhô lên tai, khuỷu chùng xuống.',
   },
@@ -45,7 +47,7 @@ export const DIP_EXERCISES: Record<DipKey, Exercise> = {
     name: 'Hít xà kép có dây',
     parallel: true,
     pace: 5,
-    cue: `Mắc dây kháng lực ngang hai xà, đặt hai gối lên dây. Hạ chậm ${DEPTH} rồi đẩy lên thẳng tay. Không có dây thì để chân đỡ trên bục.`,
+    cue: `Quấn dây chắc vào hai tay cầm, sát trụ để không tuột, đặt hai gối lên dây. Hạ chậm ${DEPTH} rồi đẩy lên thẳng tay.`,
     easier: 'Dùng dây dày hơn, hoặc đổi sang bài có chân đỡ.',
     mistake: 'Thả rơi rồi nảy theo dây.',
   },
@@ -62,7 +64,7 @@ export const DIP_EXERCISES: Record<DipKey, Exercise> = {
     parallel: true,
     core: true,
     pace: 4,
-    cue: 'Chống thẳng tay, ấn vai xuống. Thở ra, co hai gối lên ngang hông, rồi hạ chân chậm. Không đung đưa.',
+    cue: 'Chống thẳng tay, ấn vai xuống, lưng tựa nhẹ vào đệm. Thở ra, co hai gối lên ngang hông, rồi hạ chân chậm. Không đung đưa.',
     easier: 'Co từng chân một.',
     mistake: 'Vung chân lấy đà, để vai nhô lên tai.',
   },
@@ -70,7 +72,7 @@ export const DIP_EXERCISES: Record<DipKey, Exercise> = {
     name: 'Giữ gối co',
     parallel: true,
     core: true,
-    cue: 'Chống thẳng tay, co hai gối lên ngang hông và giữ nguyên. Ấn vai xuống, thở đều, không nín thở.',
+    cue: 'Chống thẳng tay, lưng tựa nhẹ vào đệm, co hai gối lên ngang hông và giữ nguyên. Ấn vai xuống, thở đều, không nín thở.',
     easier: 'Giữ một gối, đổi chân giữa chừng.',
     mistake: 'Nín thở, để gối rơi dần xuống.',
   },
@@ -79,7 +81,7 @@ export const DIP_EXERCISES: Record<DipKey, Exercise> = {
     parallel: true,
     core: true,
     pace: 5,
-    cue: 'Chống thẳng tay, ấn vai xuống. Thở ra, nâng hai chân thẳng ra trước, cao tới đâu còn giữ được lưng thì dừng, rồi hạ chậm.',
+    cue: 'Chống thẳng tay, ấn vai xuống, lưng tựa nhẹ vào đệm. Thở ra, nâng hai chân thẳng ra trước, cao tới đâu còn giữ được lưng thì dừng, rồi hạ chậm.',
     easier: 'Hơi co gối, hoặc quay lại bài co gối.',
     mistake: 'Vung chân lấy đà, ngả lưng ra sau.',
   },

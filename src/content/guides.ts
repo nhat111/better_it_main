@@ -68,7 +68,21 @@ export const KEGEL_GUIDE: GuideItem[] = [
   },
 ];
 
+/** Free-standing pull-up and dip station; it can tip or slide, unlike a fixed bar. */
+const TOWER: GuideItem = {
+  title: 'Tập trên khung xà đa năng',
+  bullets: [
+    'Đặt khung trên sàn phẳng, cứng, khô. Đủ các chân đế chạm sàn, lắc thử không cập kênh.',
+    'Trước mỗi buổi, vặn chặt các núm chỉnh độ cao và ốc. Xem tải trọng tối đa nhà sản xuất ghi.',
+    'Không đung đưa, không nhảy bám vào xà: khung đứng tự do có thể trượt hoặc lật. Bước lên bằng ghế hay bục vững.',
+    'Xà kép: đứng quay lưng vào đệm, nắm giữa tay cầm. Đầu tay cầm để hở nên không nắm sát mép ngoài.',
+    'Dây hỗ trợ xà kép: quấn chắc vào từng tay cầm, sát trụ, kéo thử trước khi đặt gối lên. Không chắc thì tập bài có chân đỡ.',
+    'Kéo xà thấp: đừng nằm kéo dưới tay cầm xà kép vì khung dễ lật. Kéo dưới gầm bàn chắc chắn thay thế.',
+  ],
+};
+
 export const PULL_GUIDE: GuideItem[] = [
+  TOWER,
   {
     title: 'Tư thế đúng',
     bullets: [
@@ -132,10 +146,11 @@ export const PULL_GUIDE: GuideItem[] = [
 ];
 
 export const DIP_GUIDE: GuideItem[] = [
+  TOWER,
   {
     title: 'Tư thế đúng',
     bullets: [
-      'Chọn hai xà cách nhau rộng hơn vai một chút. Nắm chắc, ngón cái vòng quanh xà.',
+      'Nắm chắc hai tay cầm, ngón cái vòng quanh, cổ tay thẳng.',
       'Luôn ấn vai xuống xa tai, ngực mở, siết bụng.',
       'Hạ xuống hít vào, đẩy lên thở ra. Khuỷu hướng ra sau, không bè ngang.',
       'Dừng khi khuỷu gập vuông góc. Hạ sâu hơn không giúp người mới mà làm vai chịu tải nhiều.',
@@ -144,7 +159,7 @@ export const DIP_GUIDE: GuideItem[] = [
   {
     title: 'An toàn',
     bullets: [
-      'Kiểm tra xà không lung lay, không trơn. Đặt bục bên dưới để bước lên, bước xuống; không nhảy lên hay thả rơi người.',
+      'Kiểm tra khung không lung lay, tay cầm không trơn. Đặt bục bên dưới để bước lên, bước xuống; không nhảy lên hay thả rơi người.',
       'Đau nhói ở trước vai, xương ức, khuỷu hay cổ tay thì dừng. Mỏi cơ là bình thường, đau khớp thì không.',
       'Đang đau vai, từng trật vai hoặc mới mổ vai: hỏi bác sĩ trước khi tập xà kép.',
     ],
