@@ -85,11 +85,11 @@ const TOP: Pose = {
 };
 const TOP_BREATH = up(TOP, -1);
 
-// Knees resting in a resistance band: shins fold back, so they look short from the front.
-const bandLegs = (p: Pose): Pose => ({ ...p, knee: [53, p.hip[1] + 21], foot: [55, p.hip[1] + 33] });
-const BAND_HANG = bandLegs(HANG);
-const BAND_MID = bandLegs(MID);
-const BAND_TOP = bandLegs(TOP);
+// Knees bent, in a resistance band or to clear the floor under a low bar: shins fold back, so they look short from the front.
+const bentLegs = (p: Pose): Pose => ({ ...p, knee: [53, p.hip[1] + 21], foot: [55, p.hip[1] + 33] });
+const BAND_HANG = bentLegs(HANG);
+const BAND_MID = bentLegs(MID);
+const BAND_TOP = bentLegs(TOP);
 
 // Inverted (Australian) row, side view.
 const ROW_DOWN: Pose = {
@@ -212,6 +212,14 @@ export const DEMOS: Record<ExerciseKey, Demo> = {
     ],
   },
 };
+
+/** The same bar exercise with bent knees, for a bar too low to hang from at full length. */
+export function lowBarDemo(d: Demo): Demo {
+  if (d.view !== 'front') return d;
+  return { ...d, frames: d.frames.map((f) => ({ ...f, pose: bentLegs(f.pose) })) };
+}
+/** Floor under a low bar in the front view: just below the bent legs. */
+export const LOW_BAR_FLOOR_Y = 131;
 
 export function demoDuration(d: Demo): number {
   return d.frames.reduce((a, f) => a + f.ms + f.hold, 0);

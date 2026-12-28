@@ -101,6 +101,18 @@ export const PULL_GUIDE: GuideItem[] = [
     ],
   },
   {
+    title: 'Xà thấp, chân chạm đất thì tập sao?',
+    paragraphs: ['Vẫn tập được đủ lộ trình. Khi treo, co gối và đưa cẳng chân ra sau để toàn bộ sức nặng dồn lên tay.'],
+    bullets: [
+      'Siết nhẹ bụng và mông, hai đầu gối khép lại. Không võng lưng, không đung đưa.',
+      'Chưa treo nổi cả người: để mũi chân chạm nhẹ sàn đỡ bớt, rồi giảm dần từ hai chân, một chân đến nhấc hẳn.',
+      'Hạ chậm và pull-up: giữ gối co suốt lần tập, không nhún chân đẩy người lên.',
+      'Co gối mà gối vẫn chạm sàn: đưa gối ra trước, nâng đùi lên ngang hông. Cách này nặng bụng hơn nên lúc đầu giữ ngắn thôi.',
+      'Chọn "Xà của bạn: Thấp" ở đầu trang để hình minh họa và lời nhắc đổi theo.',
+      'Xong hiệp, đặt chân xuống trước rồi mới buông tay.',
+    ],
+  },
+  {
     title: 'Không có dây hỗ trợ hay xà thấp?',
     paragraphs: [
       'Thay kéo xà thấp bằng kéo người dưới gầm bàn chắc chắn. Thay kéo có dây hỗ trợ bằng nhảy kéo (jumping pull-up): đứng ghế, nhảy nhẹ để lên, rồi hạ thật chậm.',

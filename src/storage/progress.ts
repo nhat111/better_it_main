@@ -37,17 +37,17 @@ export interface Progress {
   version: 1;
   /** `sessionsAtLevel` counts training days; the name is kept for stored data. */
   kegel: { level: number; sessionsAtLevel: number; log: DayLog };
-  /** `placed`: the starting-stage check was answered or skipped. */
-  pull: { placed: boolean; stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null; results: ExerciseResults };
-  prefs: { sound: boolean; installHintDismissed: boolean; theme: Theme };
+  /** `lowBar`: the bar is so low that the feet reach the floor. `placed`: the starting-stage check was answered or skipped. */
+  pull: { lowBar: boolean; placed: boolean; stage: number; sessionsAtStage: number; log: DayLog; maxTests: MaxTest[]; draft: PullDraft | null; results: ExerciseResults };
+  prefs: { sound: boolean; voice: boolean; installHintDismissed: boolean; theme: Theme };
 }
 
 export function emptyProgress(): Progress {
   return {
     version: 1,
     kegel: { level: 0, sessionsAtLevel: 0, log: {} },
-    pull: { placed: false, stage: 0, sessionsAtStage: 0, log: {}, maxTests: [], draft: null, results: {} },
-    prefs: { sound: true, installHintDismissed: false, theme: 'auto' },
+    pull: { lowBar: false, placed: false, stage: 0, sessionsAtStage: 0, log: {}, maxTests: [], draft: null, results: {} },
+    prefs: { sound: true, voice: false, installHintDismissed: false, theme: 'auto' },
   };
 }
 
@@ -100,6 +100,7 @@ export function parseProgress(raw: unknown): Progress {
     p.kegel.log = dayLog(raw.kegel.log);
   }
   if (isObj(raw.pull)) {
+    p.pull.lowBar = raw.pull.lowBar === true;
     p.pull.placed = raw.pull.placed === true;
     p.pull.stage = int(raw.pull.stage, 0, STAGES.length - 1, 0);
     p.pull.sessionsAtStage = int(raw.pull.sessionsAtStage, 0, 1000, 0);
@@ -114,6 +115,7 @@ export function parseProgress(raw: unknown): Progress {
   }
   if (isObj(raw.prefs)) {
     p.prefs.sound = raw.prefs.sound !== false;
+    p.prefs.voice = raw.prefs.voice === true;
     p.prefs.installHintDismissed = raw.prefs.installHintDismissed === true;
     if (raw.prefs.theme === 'light' || raw.prefs.theme === 'dark') p.prefs.theme = raw.prefs.theme;
   }

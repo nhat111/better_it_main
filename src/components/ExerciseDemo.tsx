@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { CENTER_X, DEMOS, FLOOR_Y, HIGH_BAR_Y, LOW_BAR_Y, mirror, poseAt, type Point, type Pose } from '../programs/demos';
+import { useEffect, useMemo, useState } from 'react';
+import { CENTER_X, DEMOS, FLOOR_Y, HIGH_BAR_Y, LOW_BAR_FLOOR_Y, LOW_BAR_Y, lowBarDemo, mirror, poseAt, type Point, type Pose } from '../programs/demos';
 import { emphasis, EXERCISE_MUSCLES, type MuscleKey, type MuscleTargets } from '../programs/muscles';
 import type { ExerciseKey } from '../programs/pullup';
 
@@ -177,9 +177,9 @@ function SideFigure({ p, t, prone }: { p: Pose; t: MuscleTargets; prone?: boolea
 }
 
 /** Looping animation of one exercise with the worked muscles tinted. */
-export function ExerciseDemo({ exercise, name, size = 'md' }: { exercise: ExerciseKey; name: string; size?: 'sm' | 'md' }) {
+export function ExerciseDemo({ exercise, name, lowBar = false, size = 'md' }: { exercise: ExerciseKey; name: string; lowBar?: boolean; size?: 'sm' | 'md' }) {
   const [still] = useState(reducedMotion);
-  const demo = DEMOS[exercise];
+  const demo = useMemo(() => (lowBar ? lowBarDemo(DEMOS[exercise]) : DEMOS[exercise]), [exercise, lowBar]);
   const targets = EXERCISE_MUSCLES[exercise];
   const ms = useClock(!still);
   const last = demo.frames[demo.frames.length - 1];
@@ -191,6 +191,7 @@ export function ExerciseDemo({ exercise, name, size = 'md' }: { exercise: Exerci
         {demo.view === 'front' ? (
           <>
             <path className="d-frame" d={`M14 140 V${HIGH_BAR_Y - 10} H106 V140`} />
+            {lowBar && <line className="d-floor" x1="2" y1={LOW_BAR_FLOOR_Y} x2="118" y2={LOW_BAR_FLOOR_Y} />}
             <FrontFigure p={pose} band={demo.band} t={targets} />
             <line className="d-bar" x1="16" y1={HIGH_BAR_Y} x2="104" y2={HIGH_BAR_Y} />
             <circle cx={pose.hand[0]} cy={pose.hand[1]} r="4.8" className="d-skin d-outline" />

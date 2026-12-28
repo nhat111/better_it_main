@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { Icon } from '../components/Icon';
 import { InstallHint } from '../components/InstallHint';
+import { WeekStrip } from '../components/WeekStrip';
 import { vi } from '../i18n/vi';
 import { activeDays, addDays, dayKey, streak } from '../lib/date';
 import { KEGEL_LEVELS, kegelMinutes } from '../programs/kegel';
@@ -56,6 +57,8 @@ export function HomePage() {
         <p className="muted">{vi.home.pullToday(Boolean(pull.log[key]), Boolean(pull.log[dayKey(addDays(today, -1))]), pullWeek)}</p>
         <span className="program-cta">{resumeIndex(progress, key) !== null ? vi.pull.resume : vi.home.pullCta} <Icon name="arrow" size={18} /></span>
       </Link>
+
+      <WeekStrip kegel={kegel.log} pull={pull.log} today={today} />
 
       <InstallHint />
 

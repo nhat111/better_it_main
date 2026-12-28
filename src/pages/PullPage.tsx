@@ -12,7 +12,7 @@ import { PULL_GUIDE } from '../content/guides';
 import { vi } from '../i18n/vi';
 import { dayKey, shortDate } from '../lib/date';
 import { useToday } from '../lib/useToday';
-import { EXERCISES, EXTRA_REST_SECONDS, formatDose, formatRest, PULL_SESSIONS_TO_STAGE_UP, readyForNextStage, setsLeft, setTarget, STAGES, stageMinutes, type StageExercise, WARMUP } from '../programs/pullup';
+import { EXERCISES, EXTRA_REST_SECONDS, formatDose, formatRest, PULL_SESSIONS_TO_STAGE_UP, readyForNextStage, setsLeft, setTarget, STAGES, stageMinutes, type StageExercise } from '../programs/pullup';
 import { usePullSession } from '../session/usePullSession';
 import { completePull, getProgress, previousResult, recordSet, resumeIndex, savePullDraft, setProgress, setPullStage, update, useProgress } from '../storage/progress';
 
@@ -28,7 +28,7 @@ export function PullPage() {
   const previewing = viewIdx !== pull.stage;
   const stage = STAGES[pull.stage];
   const shown = STAGES[viewIdx];
-  const [result, setResult] = useState<'done' | 'stopped' | null>(null);
+  const [result, setResult] = useState<'done' | 'stretched' | 'stopped' | null>(null);
   /** Step whose easier version is shown. */
   const [easierAt, setEasierAt] = useState<number | null>(null);
   const [preview, setPreview] = useState<number | null>(null);
@@ -41,6 +41,7 @@ export function PullPage() {
       setProgress(next);
       setResult('done');
     },
+    onStretched: () => setResult('stretched'),
     onStep: (index) => update((p) => savePullDraft(p, dayKey(new Date()), index)),
     onSet: saveSet,
   });
@@ -81,12 +82,12 @@ export function PullPage() {
   let big = '—';
   let unit = ' ';
   let cue: React.ReactNode = vi.pull.warmupCue;
-  if (s.warmup) {
-    eyebrow = vi.pull.warmupLabel(s.warmup.index + 1, WARMUP.length);
-    title = s.warmup.name;
+  if (s.timed) {
+    eyebrow = (s.mode === 'cooldown' ? vi.pull.cooldownLabel : vi.pull.warmupLabel)(s.timed.index + 1, s.timed.total);
+    title = s.timed.name;
     big = String(Math.ceil(s.remaining));
     unit = vi.pull.seconds;
-    cue = s.warmup.cue;
+    cue = s.timed.cue;
   } else if (step?.kind === 'rest') {
     eyebrow = vi.pull.restLabel;
     title = vi.pull.rest;
@@ -114,7 +115,7 @@ export function PullPage() {
       big = String(Math.ceil(s.remaining));
       unit = vi.pull.repOf(s.rep, setTarget(e));
     }
-    cue = s.mode === 'lowering' ? vi.pull.lowerCue : s.mode === 'climbing' ? vi.pull.climbCue : s.mode === 'holding' ? vi.pull.holdCue : easierAt === s.index ? <><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</> : EXERCISES[e.key].cue;
+    cue = s.mode === 'lowering' ? vi.pull.lowerCue : s.mode === 'climbing' ? vi.pull.climbCue : s.mode === 'holding' ? vi.pull.holdCue : easierAt === s.index ? <><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</> : <>{EXERCISES[e.key].cue}{pull.lowBar && EXERCISES[e.key].lowBar && <> <strong>{vi.pull.lowBar}:</strong> {EXERCISES[e.key].lowBar}</>}</>;
   } else if (result === 'done') {
     cue = (
       <>
@@ -123,10 +124,18 @@ export function PullPage() {
         {ready && ` ${vi.pull.readyHint}`}
       </>
     );
+  } else if (result === 'stretched') {
+    cue = <><strong className="good">{vi.pull.stretched}</strong> {vi.pull.stretchedCue}</>;
   } else if (resumeAt !== null) {
     cue = vi.pull.resumeCue(setsLeft(stage, resumeAt));
   } else if (result === 'stopped') {
     cue = vi.common.stopped;
+  }
+
+  if (!active && (result === 'done' || result === 'stretched')) {
+    eyebrow = vi.home.eyebrow;
+    title = vi.pull.finished;
+    big = '✓';
   }
 
   return (
@@ -157,6 +166,16 @@ export function PullPage() {
             {previewing ? vi.roadmap.preview : `${vi.roadmap.current} · ${last || ready ? vi.roadmap.sessionsMax(pull.sessionsAtStage, vi.roadmap.units.session) : vi.roadmap.sessions(pull.sessionsAtStage, PULL_SESSIONS_TO_STAGE_UP, vi.roadmap.units.session)}`}
           </span>
         </div>
+        <div className="row-between">
+          <span className="small">{vi.pull.myBar}</span>
+          <div className="segmented small" role="group" aria-label={vi.pull.myBar}>
+            {[false, true].map((low) => (
+              <button key={String(low)} type="button" aria-pressed={pull.lowBar === low} onClick={() => update((p) => ({ ...p, pull: { ...p.pull, lowBar: low } }))}>
+                {low ? vi.pull.barLow : vi.pull.barHigh}
+              </button>
+            ))}
+          </div>
+        </div>
         <ol className="exlist">
           {shown.exercises.map((e, i) => (
             <Fragment key={`${viewIdx}-${e.key}-${i}`}>
@@ -181,13 +200,14 @@ export function PullPage() {
               </button>
               {preview === i && (
                 <div className="expreview">
-                  <ExerciseDemo exercise={e.key} name={EXERCISES[e.key].name} size="sm" />
+                  <ExerciseDemo exercise={e.key} name={EXERCISES[e.key].name} lowBar={pull.lowBar} size="sm" />
                   <MuscleMap targets={EXERCISE_MUSCLES[e.key]} label={vi.muscles.mapLabel(EXERCISES[e.key].name)} />
                   <div className="expfull">
                     <MuscleChips targets={EXERCISE_MUSCLES[e.key]} />
                   </div>
                   <p className="muted small expcue">{EXERCISES[e.key].cue}</p>
                   {pull.results[e.key] && <p className="small expcue"><strong>{vi.pull.latest(shortDate(pull.results[e.key]!.at(-1)!.date))}:</strong> {vi.pull.setList(pull.results[e.key]!.at(-1)!.sets)} {e.hold ? vi.pull.seconds : vi.pull.reps}</p>}
+                  {pull.lowBar && EXERCISES[e.key].lowBar && <p className="small expcue"><strong>{vi.pull.lowBar}:</strong> {EXERCISES[e.key].lowBar}</p>}
                   <p className="small expcue"><strong>{vi.pull.mistake}:</strong> {EXERCISES[e.key].mistake}</p>
                   <p className="small expcue"><strong>{vi.pull.easier}:</strong> {EXERCISES[e.key].easier}</p>
                 </div>
@@ -226,6 +246,7 @@ export function PullPage() {
               key={step.kind === 'rest' ? `next-${step.next.key}` : step.exercise.key}
               exercise={step.kind === 'rest' ? step.next.key : step.exercise.key}
               name={EXERCISES[step.kind === 'rest' ? step.next.key : step.exercise.key].name}
+              lowBar={pull.lowBar}
             />
           )}
           <div className="runner-count">
@@ -241,7 +262,8 @@ export function PullPage() {
           </div>
         </div>
         <div className="row center">
-          {!active && (
+          {!active && result === 'done' && <button className="btn btn-lg" onClick={s.stretch}>{vi.pull.stretch}</button>}
+          {!active && result !== 'done' && (
             <button className="btn btn-lg" onClick={() => begin(resumeAt)}>
               {resumeAt !== null ? vi.pull.resume : vi.pull.begin}
             </button>
@@ -249,8 +271,8 @@ export function PullPage() {
           {!active && resumeAt !== null && (
             <button className="btn ghost" onClick={() => begin(null)}>{vi.pull.restart}</button>
           )}
-          {s.warmup && <button className="btn ghost" onClick={s.nextWarmup}>{vi.pull.nextWarmup}</button>}
-          {s.warmup && <button className="btn ghost" onClick={s.skipWarmup}>{vi.pull.skipWarmup}</button>}
+          {s.timed && <button className="btn ghost" onClick={s.nextWarmup}>{vi.pull.nextWarmup}</button>}
+          {s.mode === 'warmup' && <button className="btn ghost" onClick={s.skipWarmup}>{vi.pull.skipWarmup}</button>}
           {s.mode === 'ready' && step?.kind === 'work' && (
             <>
               {step.exercise.tempo && <button className="btn" onClick={s.countReps}>{vi.pull.countForMe}</button>}
@@ -263,7 +285,7 @@ export function PullPage() {
           {s.mode === 'resting' && <button className="btn ghost" onClick={s.extendRest} aria-label={vi.pull.moreRestLabel(EXTRA_REST_SECONDS)}>{vi.pull.moreRest(EXTRA_REST_SECONDS)}</button>}
           {s.mode === 'resting' && <button className="btn ghost" onClick={s.skipRest}>{vi.pull.skipRest}</button>}
           {active && (
-            <button className="btn ghost" onClick={() => { s.stop(); setResult('stopped'); }}>
+            <button className="btn ghost" onClick={() => { s.stop(); setResult(s.mode === 'cooldown' ? 'stretched' : 'stopped'); }}>
               {vi.common.stop}
             </button>
           )}
